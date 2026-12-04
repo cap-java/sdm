@@ -21,6 +21,7 @@ permissions:
   pull-requests: read
   packages: read  # Added permission to read packages
   contents: read # allows workflow to checkout private repository
+  id-token: write
 
 jobs:
   deploy:
@@ -98,37 +99,23 @@ jobs:
             mbt build
             echo "✅ MBT build completed!"
 
+      - name: Set up Cloud Foundry 🔧
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ github.event.inputs.cf_space }}
+          origin: ${{ vars.CF_ORIGIN }}
+          oidc-audience: ${{ vars.CF_OIDC_AUDIENCE }}
+
       - name: Deploy to Cloud Foundry ☁️
         working-directory: app/multi-tenant/personal-space/cloud-cap-samples-java
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
         run: |
             echo "🚀 Deploying to -s ${{ steps.determine_space.outputs.space }}..."
-            echo "🔧 Installing Cloud Foundry CLI and plugins..."
-
-            # Install cf CLI plugin
-            wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc
-            echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-            sudo apt update
-            sudo apt install cf8-cli
 
             cf install-plugin multiapps -f
             echo "✅ Cloud Foundry CLI setup complete!"
 
-            # Login to Cloud Foundry again to ensure session is active
-            echo "🔑 Logging in to Cloud Foundry..."
-            set +x
-            echo "::add-mask::$CF_API"
-            echo "::add-mask::$CF_USER"
-            echo "::add-mask::$CF_PASSWORD"
-            echo "::add-mask::$CF_ORG"
-            cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s ${{ github.event.inputs.cf_space }} > /dev/null
-            echo "✅ Logged in successfully!"
-
-            # Deploy the application
             echo "📂 Current directory.."
             pwd
             ls -lrth
