@@ -10,6 +10,7 @@ permissions:
   contents: read
   pull-requests: read
   packages: read  # Added permission to read packages
+  id-token: write
 
 jobs:
   deploy:
@@ -64,12 +65,19 @@ jobs:
         run: |
           echo "repository_id=${{ secrets.REPOSITORY_ID }}" >> $GITHUB_OUTPUT
 
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
+
       - name: Prepare and Deploy to Cloud Foundry
         run: |
           set +x
           echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
           echo "::add-mask::$CF_ORG"
           echo "::add-mask::$CF_SPACE"
           echo "Current Branch......"
@@ -92,27 +100,11 @@ jobs:
 
           mbt build
           
-          # Install cf & login
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc
-          echo "deb https://packages.cloudfoundry.org/debian stable main" \
-          | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt update
-          sudo apt install cf8-cli
-
-          # Install cf CLI plugin
-          cf install-plugin multiapps -f
-
-          # Login to Cloud Foundry again to ensure session is active
-          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s "$CF_SPACE" > /dev/null
-
           # Deploy the application
           echo "Running cf deploy"
           cf deploy mta_archives/demoappjava_1.0.0.mtar -f
         env:
           CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
           CF_ORG: ${{ secrets.CF_ORG }}
           CF_SPACE: ${{ secrets.CF_SPACE }}
 
@@ -142,50 +134,20 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          echo "🔄 Installing Cloud Foundry CLI..."
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Fetch and Escape Client Details for single tenant 🔍
         id: fetch_credentials
@@ -275,8 +237,8 @@ jobs:
           CMIS_URL_FROM_CF: ${{ steps.fetch_credentials_cmis.outputs.CMIS_URL }}
           CF_ORG: ${{ secrets.CF_ORG }}
           CAPAUTH_URL: ${{ secrets.CAPAUTH_URL }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+          IT_USERNAME: ${{ secrets.IT_USERNAME }}
+          IT_PASSWORD: ${{ secrets.IT_PASSWORD }}
           NOSDMROLEUSERNAME: ${{ secrets.NOSDMROLEUSERNAME }}
           NOSDMROLEUSERPASSWORD: ${{ secrets.NOSDMROLEUSERPASSWORD }}
           VERSIONEDREPOSITORYID: ${{ secrets.VERSIONEDREPOSITORYID }}
@@ -292,8 +254,8 @@ jobs:
           authUrl="$CAPAUTH_URL"
           clientID="$CLIENT_ID"
           clientSecret="$CLIENT_SECRET"
-          username="$CF_USER"
-          password="$CF_PASSWORD"
+          username="$IT_USERNAME"
+          password="$IT_PASSWORD"
           noSDMRoleUsername="$NOSDMROLEUSERNAME"
           noSDMRoleUserPassword="$NOSDMROLEUSERPASSWORD"
           versionedRepositoryID="$VERSIONEDREPOSITORYID"
@@ -394,49 +356,20 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          echo "🔄 Installing Cloud Foundry CLI..."
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Fetch and Escape Client Details for single tenant 🔍
         id: fetch_credentials
@@ -513,8 +446,8 @@ jobs:
           CMIS_URL_FROM_CF: ${{ steps.fetch_credentials_cmis.outputs.CMIS_URL }}
           CF_ORG: ${{ secrets.CF_ORG }}
           CAPAUTH_URL: ${{ secrets.CAPAUTH_URL }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+          IT_USERNAME: ${{ secrets.IT_USERNAME }}
+          IT_PASSWORD: ${{ secrets.IT_PASSWORD }}
           NOSDMROLEUSERNAME: ${{ secrets.NOSDMROLEUSERNAME }}
           NOSDMROLEUSERPASSWORD: ${{ secrets.NOSDMROLEUSERPASSWORD }}
           VERSIONEDREPOSITORYID: ${{ secrets.VERSIONEDREPOSITORYID }}
@@ -530,8 +463,8 @@ jobs:
           authUrl="$CAPAUTH_URL"
           clientID="$CLIENT_ID"
           clientSecret="$CLIENT_SECRET"
-          username="$CF_USER"
-          password="$CF_PASSWORD"
+          username="$IT_USERNAME"
+          password="$IT_PASSWORD"
           noSDMRoleUsername="$NOSDMROLEUSERNAME"
           noSDMRoleUserPassword="$NOSDMROLEUSERPASSWORD"
           versionedRepositoryID="$VERSIONEDREPOSITORYID"
@@ -611,49 +544,20 @@ jobs:
     runs-on: ubuntu-latest
     needs: active-entity-test
     steps:
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Switch to versioned repository 🔄
         env:
@@ -696,49 +600,20 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Fetch and Escape Client Details for single tenant 🔍
         id: fetch_credentials
@@ -813,8 +688,8 @@ jobs:
           CMIS_URL_FROM_CF: ${{ steps.fetch_credentials_cmis.outputs.CMIS_URL }}
           CF_ORG: ${{ secrets.CF_ORG }}
           CAPAUTH_URL: ${{ secrets.CAPAUTH_URL }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+          IT_USERNAME: ${{ secrets.IT_USERNAME }}
+          IT_PASSWORD: ${{ secrets.IT_PASSWORD }}
           NOSDMROLEUSERNAME: ${{ secrets.NOSDMROLEUSERNAME }}
           NOSDMROLEUSERPASSWORD: ${{ secrets.NOSDMROLEUSERPASSWORD }}
           VERSIONEDREPOSITORYID: ${{ secrets.VERSIONEDREPOSITORYID }}
@@ -828,8 +703,8 @@ jobs:
           authUrl="$CAPAUTH_URL"
           clientID="$CLIENT_ID"
           clientSecret="$CLIENT_SECRET"
-          username="$CF_USER"
-          password="$CF_PASSWORD"
+          username="$IT_USERNAME"
+          password="$IT_PASSWORD"
           noSDMRoleUsername="$NOSDMROLEUSERNAME"
           noSDMRoleUserPassword="$NOSDMROLEUSERPASSWORD"
           versionedRepositoryID="$VERSIONEDREPOSITORYID"
@@ -885,49 +760,20 @@ jobs:
     runs-on: ubuntu-latest
     needs: versioned-test
     steps:
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Switch to virus scan repository 🔄
         env:
@@ -970,49 +816,20 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Fetch and Escape Client Details for single tenant 🔍
         id: fetch_credentials
@@ -1099,8 +916,8 @@ jobs:
           CMIS_URL_FROM_CF: ${{ steps.fetch_credentials_cmis.outputs.CMIS_URL }}
           CF_ORG: ${{ secrets.CF_ORG }}
           CAPAUTH_URL: ${{ secrets.CAPAUTH_URL }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+          IT_USERNAME: ${{ secrets.IT_USERNAME }}
+          IT_PASSWORD: ${{ secrets.IT_PASSWORD }}
           NOSDMROLEUSERNAME: ${{ secrets.NOSDMROLEUSERNAME }}
           NOSDMROLEUSERPASSWORD: ${{ secrets.NOSDMROLEUSERPASSWORD }}
           VERSIONEDREPOSITORYID: ${{ secrets.VERSIONEDREPOSITORYID }}
@@ -1114,8 +931,8 @@ jobs:
           authUrl="$CAPAUTH_URL"
           clientID="$CLIENT_ID"
           clientSecret="$CLIENT_SECRET"
-          username="$CF_USER"
-          password="$CF_PASSWORD"
+          username="$IT_USERNAME"
+          password="$IT_PASSWORD"
           noSDMRoleUsername="$NOSDMROLEUSERNAME"
           noSDMRoleUserPassword="$NOSDMROLEUSERPASSWORD"
           versionedRepositoryID="$VERSIONEDREPOSITORYID"
@@ -1173,49 +990,20 @@ jobs:
     needs: [versioned-setup, versioned-test, virusscan-setup, virusscan-test]
     if: always() && (needs.versioned-setup.result != 'skipped' || needs.virusscan-setup.result != 'skipped')
     steps:
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Revert to Default Repository 🔄
         env:
@@ -1254,49 +1042,20 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Cache CF CLI 📦
-        id: cache-cf-cli
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/bin/cf8
-          key: cf-cli-v8-${{ runner.os }}
-
-      - name: Install Cloud Foundry CLI 🔧
-        if: steps.cache-cf-cli.outputs.cache-hit != 'true'
-        run: |
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key \
-          | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc > /dev/null
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt-get update
-          sudo apt-get install cf8-cli
-
       - name: Install jq 📦
         run: |
           if ! command -v jq &> /dev/null; then
             sudo apt-get update && sudo apt-get install -y jq
           fi
 
-
-      - name: Login to Cloud Foundry 🔑
-        env:
-          CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-          CF_ORG: ${{ secrets.CF_ORG }}
-          CF_SPACE: ${{ secrets.CF_SPACE }}
-        run: |
-          set +x
-          echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
-          echo "::add-mask::$CF_ORG"
-          echo "::add-mask::$CF_SPACE"
-          echo "🔄 Logging in to Cloud Foundry using space: $CF_SPACE"
-          cf login -a "$CF_API" \
-            -u "$CF_USER" \
-            -p "$CF_PASSWORD" \
-            -o "$CF_ORG" \
-            -s $CF_SPACE > /dev/null
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ secrets.CF_SPACE }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Fetch and Escape Client Details for single tenant 🔍
         id: fetch_credentials
@@ -1371,8 +1130,8 @@ jobs:
           CMIS_URL_FROM_CF: ${{ steps.fetch_credentials_cmis.outputs.CMIS_URL }}
           CF_ORG: ${{ secrets.CF_ORG }}
           CAPAUTH_URL: ${{ secrets.CAPAUTH_URL }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+          IT_USERNAME: ${{ secrets.IT_USERNAME }}
+          IT_PASSWORD: ${{ secrets.IT_PASSWORD }}
           NOSDMROLEUSERNAME: ${{ secrets.NOSDMROLEUSERNAME }}
           NOSDMROLEUSERPASSWORD: ${{ secrets.NOSDMROLEUSERPASSWORD }}
           VERSIONEDREPOSITORYID: ${{ secrets.VERSIONEDREPOSITORYID }}
@@ -1386,8 +1145,8 @@ jobs:
           authUrl="$CAPAUTH_URL"
           clientID="$CLIENT_ID"
           clientSecret="$CLIENT_SECRET"
-          username="$CF_USER"
-          password="$CF_PASSWORD"
+          username="$IT_USERNAME"
+          password="$IT_PASSWORD"
           noSDMRoleUsername="$NOSDMROLEUSERNAME"
           noSDMRoleUserPassword="$NOSDMROLEUSERPASSWORD"
           versionedRepositoryID="$VERSIONEDREPOSITORYID"
