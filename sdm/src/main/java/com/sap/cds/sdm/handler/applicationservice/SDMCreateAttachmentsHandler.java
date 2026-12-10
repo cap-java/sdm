@@ -439,12 +439,12 @@ public class SDMCreateAttachmentsHandler implements EventHandler {
     String fileName = fileNameInDB != null ? fileNameInDB : filenameInRequest;
 
     if (uploadStatus.equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_IN_PROGRESS)) {
-      logger.warn("Upload in progress for file: {}", fileName);
+      logger.warn("Upload in progress for file: {}", SDMUtils.sanitizeForLog(fileName));
       uploadInProgressFiles.add(fileName);
       return true;
     }
     if (uploadStatus.equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_SCAN_FAILED)) {
-      logger.warn("Scan failed for file: {}", fileName);
+      logger.warn("Scan failed for file: {}", SDMUtils.sanitizeForLog(fileName));
       scanFailedFiles.add(fileName);
       return true;
     }

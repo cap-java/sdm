@@ -52,6 +52,9 @@ jobs:
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_BASE_REF: ${{ github.base_ref }}
         run: |
           set +x
           echo "::add-mask::$SONAR_TOKEN"
@@ -68,9 +71,9 @@ jobs:
               -Dsonar.java.file.suffixes=.java \
               -Dsonar.host.url="$SONAR_HOST_URL" \
               -Dsonar.login="$SONAR_TOKEN" \
-              -Dsonar.pullrequest.key=${{ github.event.pull_request.number }} \
-              -Dsonar.pullrequest.branch=${{ github.head_ref }} \
-              -Dsonar.pullrequest.base=${{ github.base_ref }}
+              -Dsonar.pullrequest.key="$PR_NUMBER" \
+              -Dsonar.pullrequest.branch="$PR_HEAD_REF" \
+              -Dsonar.pullrequest.base="$PR_BASE_REF"
           else
             sonar-scanner \
               -Dsonar.projectKey=cap-java-sdm \
@@ -88,7 +91,7 @@ jobs:
 
       - name: Quality Gate Check
         id: sonarqube-quality-gate
-        uses: sonarsource/sonarqube-quality-gate-action@master
+        uses: sonarsource/sonarqube-quality-gate-action@ad79b13d38cce47457fb4059994f2d79e1dc625a # master
         with:
           sonar_host_url: ${{ secrets.SONAR_HOST_URL }}
         env:

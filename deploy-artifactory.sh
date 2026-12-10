@@ -61,13 +61,28 @@ fi
 ########################################
 if [[ "$updated_version" == *-SNAPSHOT ]]; then
   echo "Deploying ${updated_version} to Artifactory..."
+
+  # Write credentials to a temp settings file so they are not exposed on the process argv
+  SETTINGS_TMP=$(mktemp /tmp/mvn-settings-XXXXXX.xml)
+  trap 'rm -f "$SETTINGS_TMP"' EXIT
+  cat > "$SETTINGS_TMP" <<SETTINGS_EOF
+<settings>
+  <servers>
+    <server>
+      <id>artifactory-deploy</id>
+      <username>${CAP_DEPLOYMENT_USER}</username>
+      <password>${CAP_DEPLOYMENT_PASS}</password>
+    </server>
+  </servers>
+</settings>
+SETTINGS_EOF
+
   mvn -B -ntp -fae \
+    -s "$SETTINGS_TMP" \
     -Dmaven.install.skip=true \
     -Dmaven.test.skip=true \
     -DdeployAtEnd=true \
-    -DaltDeploymentRepository="artifactory::default::${ARTIFACTORY_URL}" \
-    -Dusername="${CAP_DEPLOYMENT_USER}" \
-    -Dpassword="${CAP_DEPLOYMENT_PASS}" \
+    -DaltDeploymentRepository="artifactory-deploy::default::${ARTIFACTORY_URL}" \
     deploy
 else
   echo "Skipping deploy — not a SNAPSHOT version."
@@ -81,7 +96,14 @@ if [[ "$updated_version" == *-SNAPSHOT ]]; then
   metadata_url="${ARTIFACTORY_URL}/${group_path}/${updated_version}/maven-metadata.xml"
   echo "Verifying artifact metadata at: $metadata_url"
 
-  curl -u "${CAP_DEPLOYMENT_USER}:${CAP_DEPLOYMENT_PASS}" -f -I "$metadata_url" \
+  # Pass credentials via stdin / netrc to keep them off argv
+  NETRC_TMP=$(mktemp /tmp/netrc-XXXXXX)
+  trap 'rm -f "$NETRC_TMP"' EXIT
+  parsed_host=$(python3 -c "from urllib.parse import urlparse; print(urlparse('${ARTIFACTORY_URL}').hostname)")
+  printf "machine %s\nlogin %s\npassword %s\n" "$parsed_host" "${CAP_DEPLOYMENT_USER}" "${CAP_DEPLOYMENT_PASS}" > "$NETRC_TMP"
+  chmod 600 "$NETRC_TMP"
+
+  curl --netrc-file "$NETRC_TMP" -f -I "$metadata_url" \
     || { echo "❌ Metadata not found at $metadata_url"; exit 1; }
 
   echo "✅ Artifact metadata accessible for $updated_version"

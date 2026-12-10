@@ -838,11 +838,11 @@ public class DBQuery {
             .where(doc -> doc.get(upIdKey).eq(upID));
     Result selectRes = persistenceService.run(q);
     for (Row row : selectRes.list()) {
-      if (row.get("uploadStatus") == null
-          || row.get("uploadStatus")
+      if ((row.get("uploadStatus") == null
+              || row.get("uploadStatus")
                   .toString()
-                  .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_IN_PROGRESS)
-              && row.get("objectId") != null) {
+                  .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_IN_PROGRESS))
+          && row.get("objectId") != null) {
         CqnUpdate updateQuery =
             Update.entity(attachmentEntity)
                 .data("uploadStatus", SDMConstants.UPLOAD_STATUS_SUCCESS)

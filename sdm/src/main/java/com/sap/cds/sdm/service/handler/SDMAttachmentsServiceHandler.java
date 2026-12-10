@@ -108,21 +108,35 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
       if (cmisDocuments.isEmpty()) {
         // deleteFolder API
         logger.info("Deleting folder: {} for entity: {}", folderId, entity);
-        sdmService.deleteDocument(
+        int status = sdmService.deleteDocument(
             "deleteTree",
             folderId,
             context.getDeletionUserInfo().getName(),
             context.getDeletionUserInfo().getIsSystemUser());
-        logger.info("Folder deleted successfully: {}", folderId);
+        if (status < 200 || status >= 300) {
+          logger.error(
+              "SDM folder deletion failed with status {} for folderId: {}. Document may be orphaned in SDM.",
+              status,
+              folderId);
+        } else {
+          logger.info("Folder deleted successfully: {}", folderId);
+        }
       } else {
         if (!isObjectIdPresent(cmisDocuments, objectId)) {
           logger.info("Deleting document: {} from repository", objectId);
-          sdmService.deleteDocument(
+          int status = sdmService.deleteDocument(
               "delete",
               objectId,
               context.getDeletionUserInfo().getName(),
               context.getDeletionUserInfo().getIsSystemUser());
-          logger.info("Document deleted successfully: {}", objectId);
+          if (status < 200 || status >= 300) {
+            logger.error(
+                "SDM document deletion failed with status {} for objectId: {}. Document may be orphaned in SDM.",
+                status,
+                objectId);
+          } else {
+            logger.info("Document deleted successfully: {}", objectId);
+          }
         } else {
           logger.debug("ObjectId {} is still referenced, not deleting", objectId);
         }
@@ -403,7 +417,7 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
     }
     String fileid = (String) attachmentIds.get("ID");
     if (duplicateCheck(filename, fileid, result)) {
-      logger.warn("Duplicate fileName detected: {}", filename);
+      logger.warn("Duplicate fileName detected: {}", SDMUtils.sanitizeForLog(filename));
       throw new ServiceException(SDMErrorMessages.getDuplicateFilesError(filename));
     }
     logger.debug("fileName validation passed");

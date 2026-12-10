@@ -47,6 +47,11 @@ public class SDMUtils {
     // Doesn't do anything
   }
 
+  public static String sanitizeForLog(String value) {
+    if (value == null) return null;
+    return value.replaceAll("[\r\n]", "_");
+  }
+
   public static Set<String> FileNameContainsWhitespace(
       List<CdsData> data, String composition, String targetEntity) {
     logger.debug("START: FileNameContainsWhitespace for composition: {}", composition);
