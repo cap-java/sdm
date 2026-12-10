@@ -5,6 +5,9 @@ on:
     branches:
       - 'demo/**'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     environment: dev

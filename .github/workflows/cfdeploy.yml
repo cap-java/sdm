@@ -61,18 +61,21 @@ jobs:
 
       - name: Set REPOSITORY_ID 🔍
         id: set_repository_id
+        env:
+          CF_SPACE: ${{ github.event.inputs.cf_space }}
+          REPO_ID: ${{ github.event.inputs.repository_id }}
         run: |
           echo "🔄 Setting Repository ID..."
-          if [ "${{ github.event.inputs.cf_space }}" = "developcap" ]; then
+          if [ "$CF_SPACE" = "developcap" ]; then
             echo "Using REPOSITORY_ID from secrets"
             echo "::set-output name=repository_id::${{ secrets.REPOSITORY_ID }}"
           else
-            if [ -z "${{ github.event.inputs.repository_id }}" ]; then
+            if [ -z "$REPO_ID" ]; then
               echo "❌ REPOSITORY_ID must be provided for non-developcap spaces"
               exit 1
             else
               echo "Using provided REPOSITORY_ID"
-              echo "::set-output name=repository_id::${{ github.event.inputs.repository_id }}"
+              echo "::set-output name=repository_id::$REPO_ID"
             fi
           fi
 
@@ -118,7 +121,7 @@ jobs:
           cf install-plugin multiapps -f
 
           echo "🔑 Logging into Cloud Foundry..."
-          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s ${{ github.event.inputs.cf_space }} > /dev/null
+          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s "$CF_SPACE" > /dev/null
           echo "✅ Logged in successfully!"
 
           echo "🚀 Running cf deploy..."
@@ -129,6 +132,7 @@ jobs:
           CF_USER: ${{ secrets.CF_USER }}
           CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
           CF_ORG: ${{ secrets.CF_ORG }}
+          CF_SPACE: ${{ github.event.inputs.cf_space }}
 
   SnapshotDeploy:
     environment: dev
@@ -180,18 +184,21 @@ jobs:
 
       - name: Set REPOSITORY_ID 🔍
         id: set_repository_id
+        env:
+          CF_SPACE: ${{ github.event.inputs.cf_space }}
+          REPO_ID: ${{ github.event.inputs.repository_id }}
         run: |
           echo "🔄 Setting Repository ID..."
-          if [ "${{ github.event.inputs.cf_space }}" = "developcap" ]; then
+          if [ "$CF_SPACE" = "developcap" ]; then
             echo "Using REPOSITORY_ID from secrets"
             echo "::set-output name=repository_id::${{ secrets.REPOSITORY_ID }}"
           else
-            if [ -z "${{ github.event.inputs.repository_id }}" ]; then
+            if [ -z "$REPO_ID" ]; then
               echo "❌ REPOSITORY_ID must be provided for non-developcap spaces"
               exit 1
             else
               echo "Using provided REPOSITORY_ID"
-              echo "::set-output name=repository_id::${{ github.event.inputs.repository_id }}"
+              echo "::set-output name=repository_id::$REPO_ID"
             fi
           fi
 
@@ -256,7 +263,7 @@ jobs:
           cf install-plugin multiapps -f
 
           echo "🔑 Logging into Cloud Foundry..."
-          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s ${{ github.event.inputs.cf_space }} > /dev/null
+          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s "$CF_SPACE" > /dev/null
           echo "✅ Logged in successfully!"
 
           echo "🚀 Running cf deploy..."
@@ -267,3 +274,4 @@ jobs:
           CF_USER: ${{ secrets.CF_USER }}
           CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
           CF_ORG: ${{ secrets.CF_ORG }}
+          CF_SPACE: ${{ github.event.inputs.cf_space }}

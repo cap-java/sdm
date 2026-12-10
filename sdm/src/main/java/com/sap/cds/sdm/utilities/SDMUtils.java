@@ -133,7 +133,7 @@ public class SDMUtils {
     if (cmisName == null || cmisName.isEmpty()) {
       return false;
     }
-    String regex = "[/\\\\]";
+    String regex = "[/\\\\\r\n]";
     Pattern pattern = Pattern.compile(regex);
     Matcher matcher = pattern.matcher(cmisName);
     return matcher.find();

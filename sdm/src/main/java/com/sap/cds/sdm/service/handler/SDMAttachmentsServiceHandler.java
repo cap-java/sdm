@@ -189,6 +189,13 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
       logger.warn("Upload is in progress for attachment: {}", objectId);
       throw new ServiceException(SDMUtils.getErrorMessage("UPLOAD_IN_PROGRESS_FILE_ERROR"));
     }
+    if (cmisDocument.getUploadStatus() != null
+        && cmisDocument
+            .getUploadStatus()
+            .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_SCAN_FAILED)) {
+      logger.warn("Scan failed for attachment: {}", objectId);
+      throw new ServiceException(SDMUtils.getErrorMessage("SCAN_FAILED_FILE_ERROR"));
+    }
     try {
       logger.info("Initiating document read from repository for objectId: {}", objectId);
       sdmService.readDocument(objectId, sdmCredentials, context);

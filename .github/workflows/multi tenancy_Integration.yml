@@ -14,6 +14,9 @@ on:
         required: true
         default: develop
 
+permissions:
+  contents: read
+
 jobs:
   # Parallel integration tests using matrix strategy
   integration-test:

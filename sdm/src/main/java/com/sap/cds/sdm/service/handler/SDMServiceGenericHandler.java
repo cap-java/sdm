@@ -478,6 +478,9 @@ public class SDMServiceGenericHandler implements EventHandler {
     if (cmisDocument.getUploadStatus() != null
         && cmisDocument.getUploadStatus().equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_IN_PROGRESS))
       throw new ServiceException(SDMUtils.getErrorMessage("UPLOAD_IN_PROGRESS_FILE_ERROR"));
+    if (cmisDocument.getUploadStatus() != null
+        && cmisDocument.getUploadStatus().equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_SCAN_FAILED))
+      throw new ServiceException(SDMUtils.getErrorMessage("SCAN_FAILED_FILE_ERROR"));
 
     if (cmisDocument.getFileName() == null || cmisDocument.getFileName().isEmpty()) {
       // open attachment is triggered on non-draft entity
@@ -634,6 +637,13 @@ public class SDMServiceGenericHandler implements EventHandler {
             .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_IN_PROGRESS)) {
       logger.warn("Upload is in progress for attachment: {}", id);
       throw new ServiceException(SDMUtils.getErrorMessage("UPLOAD_IN_PROGRESS_FILE_ERROR"));
+    }
+    if (cmisDocument.getUploadStatus() != null
+        && cmisDocument
+            .getUploadStatus()
+            .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_SCAN_FAILED)) {
+      logger.warn("Scan failed for attachment: {}", id);
+      throw new ServiceException(SDMUtils.getErrorMessage("SCAN_FAILED_FILE_ERROR"));
     }
   }
 
