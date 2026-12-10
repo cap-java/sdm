@@ -108,11 +108,12 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
       if (cmisDocuments.isEmpty()) {
         // deleteFolder API
         logger.info("Deleting folder: {} for entity: {}", folderId, entity);
-        int status = sdmService.deleteDocument(
-            "deleteTree",
-            folderId,
-            context.getDeletionUserInfo().getName(),
-            context.getDeletionUserInfo().getIsSystemUser());
+        int status =
+            sdmService.deleteDocument(
+                "deleteTree",
+                folderId,
+                context.getDeletionUserInfo().getName(),
+                context.getDeletionUserInfo().getIsSystemUser());
         if (status < 200 || status >= 300) {
           logger.error(
               "SDM folder deletion failed with status {} for folderId: {}. Document may be orphaned in SDM.",
@@ -124,11 +125,12 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
       } else {
         if (!isObjectIdPresent(cmisDocuments, objectId)) {
           logger.info("Deleting document: {} from repository", objectId);
-          int status = sdmService.deleteDocument(
-              "delete",
-              objectId,
-              context.getDeletionUserInfo().getName(),
-              context.getDeletionUserInfo().getIsSystemUser());
+          int status =
+              sdmService.deleteDocument(
+                  "delete",
+                  objectId,
+                  context.getDeletionUserInfo().getName(),
+                  context.getDeletionUserInfo().getIsSystemUser());
           if (status < 200 || status >= 300) {
             logger.error(
                 "SDM document deletion failed with status {} for objectId: {}. Document may be orphaned in SDM.",
