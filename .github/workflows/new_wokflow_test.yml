@@ -5,6 +5,10 @@ on:
     workflows: ["Single Tenant Deploy and Integration Test"]
     types: [completed]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   check_release_branches:
     environment: dev

@@ -54,11 +54,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -290,11 +291,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -490,11 +492,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -561,11 +564,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -733,11 +737,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -804,11 +809,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -990,11 +996,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
@@ -1057,11 +1064,12 @@ jobs:
         id: determine_space
         env:
           CF_SPACE: ${{ secrets.CF_SPACE }}
+          INPUT_CF_SPACE: ${{ github.event.inputs.cf_space }}
         run: |
-          if [ "${{ github.event.inputs.cf_space }}" == "developcap" ]; then
+          if [ "$INPUT_CF_SPACE" == "developcap" ]; then
             space="$CF_SPACE"
           else
-            space="${{ github.event.inputs.cf_space }}"
+            space="$INPUT_CF_SPACE"
           fi
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT

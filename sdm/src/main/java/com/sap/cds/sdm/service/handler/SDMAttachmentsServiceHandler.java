@@ -108,21 +108,37 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
       if (cmisDocuments.isEmpty()) {
         // deleteFolder API
         logger.info("Deleting folder: {} for entity: {}", folderId, entity);
-        sdmService.deleteDocument(
-            "deleteTree",
-            folderId,
-            context.getDeletionUserInfo().getName(),
-            context.getDeletionUserInfo().getIsSystemUser());
-        logger.info("Folder deleted successfully: {}", folderId);
+        int status =
+            sdmService.deleteDocument(
+                "deleteTree",
+                folderId,
+                context.getDeletionUserInfo().getName(),
+                context.getDeletionUserInfo().getIsSystemUser());
+        if (status < 200 || status >= 300) {
+          logger.error(
+              "SDM folder deletion failed with status {} for folderId: {}. Document may be orphaned in SDM.",
+              status,
+              folderId);
+        } else {
+          logger.info("Folder deleted successfully: {}", folderId);
+        }
       } else {
         if (!isObjectIdPresent(cmisDocuments, objectId)) {
           logger.info("Deleting document: {} from repository", objectId);
-          sdmService.deleteDocument(
-              "delete",
-              objectId,
-              context.getDeletionUserInfo().getName(),
-              context.getDeletionUserInfo().getIsSystemUser());
-          logger.info("Document deleted successfully: {}", objectId);
+          int status =
+              sdmService.deleteDocument(
+                  "delete",
+                  objectId,
+                  context.getDeletionUserInfo().getName(),
+                  context.getDeletionUserInfo().getIsSystemUser());
+          if (status < 200 || status >= 300) {
+            logger.error(
+                "SDM document deletion failed with status {} for objectId: {}. Document may be orphaned in SDM.",
+                status,
+                objectId);
+          } else {
+            logger.info("Document deleted successfully: {}", objectId);
+          }
         } else {
           logger.debug("ObjectId {} is still referenced, not deleting", objectId);
         }
@@ -172,6 +188,13 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
             .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_IN_PROGRESS)) {
       logger.warn("Upload is in progress for attachment: {}", objectId);
       throw new ServiceException(SDMUtils.getErrorMessage("UPLOAD_IN_PROGRESS_FILE_ERROR"));
+    }
+    if (cmisDocument.getUploadStatus() != null
+        && cmisDocument
+            .getUploadStatus()
+            .equalsIgnoreCase(SDMConstants.UPLOAD_STATUS_SCAN_FAILED)) {
+      logger.warn("Scan failed for attachment: {}", objectId);
+      throw new ServiceException(SDMUtils.getErrorMessage("SCAN_FAILED_FILE_ERROR"));
     }
     try {
       logger.info("Initiating document read from repository for objectId: {}", objectId);
@@ -403,7 +426,7 @@ public class SDMAttachmentsServiceHandler implements EventHandler {
     }
     String fileid = (String) attachmentIds.get("ID");
     if (duplicateCheck(filename, fileid, result)) {
-      logger.warn("Duplicate fileName detected: {}", filename);
+      logger.warn("Duplicate fileName detected: {}", SDMUtils.sanitizeForLog(filename));
       throw new ServiceException(SDMErrorMessages.getDuplicateFilesError(filename));
     }
     logger.debug("fileName validation passed");

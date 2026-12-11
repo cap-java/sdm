@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 import com.sap.cds.ql.Select;
 import com.sap.cds.ql.Update;
 import com.sap.cds.services.cds.CqnService;
+import com.sap.cds.services.ServiceException;
+import com.sap.cds.services.ErrorStatuses;
 import com.sap.cds.services.handler.EventHandler;
 import com.sap.cds.services.handler.annotations.After;
 import com.sap.cds.services.handler.annotations.On;
@@ -31,6 +33,10 @@ public class CatalogServiceHandler implements EventHandler {
 
 	@On
 	public void submitOrder(SubmitOrderContext context) {
+		Integer quantity = context.getQuantity();
+		if (quantity == null || quantity <= 0) {
+			throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Quantity must be a positive integer");
+		}
 		// decrease and update stock in database
 		db.run(Update.entity(Books_.class).byId(context.getBook()).set(b -> b.stock(), s -> s.minus(context.getQuantity())));
 

@@ -6,7 +6,6 @@ import com.sap.cloud.sdk.cloudplatform.connectivity.OAuth2Options;
 import com.sap.cloud.sdk.cloudplatform.connectivity.ServiceBindingDestinationOptions;
 import io.reactivex.annotations.NonNull;
 import java.net.URI;
-import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,7 +25,7 @@ public class SDMPropertySupplier extends DefaultOAuth2PropertySupplier {
     return uri;
   }
 
-  @NotNull
+  @NonNull
   @Override
   public OAuth2Options getOAuth2Options() {
     logger.debug("START: getOAuth2Options");

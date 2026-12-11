@@ -14,30 +14,30 @@ write_license () {
 /$license1\\
 $license2\\
 $license3/\\
-" $file
+" "$file"
   else
-    sed -i "1i/$license1\n$license2\n$license3/" $1
+    sed -i "1i/$license1\n$license2\n$license3/" "$1"
   fi
 }
 
 update_license () {
   if [[ "$OSTYPE" == "darwin"* ]]; then
-    sed -i '' "1s/.*/\/$license1/" $1
-    sed -i '' "2s/.*/$license2/" $1
-    sed -i '' "3s/.*/$license3\//" $1
+    sed -i '' "1s/.*/\/$license1/" "$1"
+    sed -i '' "2s/.*/$license2/" "$1"
+    sed -i '' "3s/.*/$license3\//" "$1"
   else
-    sed -i "1s/.*/\/$license1/" $1
-    sed -i "2s/.*/$license2/" $1
-    sed -i "3s/.*/$license3\//" $1
+    sed -i "1s/.*/\/$license1/" "$1"
+    sed -i "2s/.*/$license2/" "$1"
+    sed -i "3s/.*/$license3\//" "$1"
   fi
 }
 
 while read -r file; do
   if ! grep -q -F "$license_indicator" "$file"; then
     echo "Writing license to '$file'"
-    write_license $file
+    write_license "$file"
   else
     echo "Updating license in '$file'"
-    update_license $file
+    update_license "$file"
   fi
 done <<< "$java_files"

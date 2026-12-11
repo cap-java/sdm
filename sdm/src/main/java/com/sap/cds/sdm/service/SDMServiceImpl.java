@@ -22,6 +22,7 @@ import com.sap.cloud.environment.servicebinding.api.ServiceBinding;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -300,7 +301,11 @@ public class SDMServiceImpl implements SDMService {
     }
 
     String sdmUrl =
-        sdmCredentials.getUrl() + "browser/" + repositoryId + "/root?objectId=" + objectId;
+        sdmCredentials.getUrl()
+            + "browser/"
+            + repositoryId
+            + "/root?objectId="
+            + URLEncoder.encode(objectId, StandardCharsets.UTF_8);
     HttpPost updateRequest = new HttpPost(sdmUrl);
 
     // Prepare the request body parts
@@ -374,7 +379,7 @@ public class SDMServiceImpl implements SDMService {
             + "browser/"
             + SDMConstants.REPOSITORY_ID
             + "/root?cmisselector=object&objectId="
-            + objectId
+            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
             + "&succinct=true";
 
     HttpGet getObjectRequest = new HttpGet(sdmUrl);
@@ -427,7 +432,7 @@ public class SDMServiceImpl implements SDMService {
             + "browser/"
             + repositoryId
             + "/root?objectID="
-            + objectId
+            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
             + "&cmisselector=content";
 
     HttpGet getContentRequest = new HttpGet(sdmUrl);
@@ -466,7 +471,7 @@ public class SDMServiceImpl implements SDMService {
             + "browser/"
             + SDMConstants.REPOSITORY_ID
             + "/root?objectID="
-            + objectId
+            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
             + "&cmisselector=content";
 
     HttpGet getContentRequest = new HttpGet(sdmUrl);
@@ -485,7 +490,7 @@ public class SDMServiceImpl implements SDMService {
       for (String line : lines) {
         if (line.startsWith("URL=")) {
           String url = line.substring(4).trim();
-          logger.info("Extracted link URL for objectId {}: {}", objectId, url);
+          logger.info("Extracted link URL for objectId {}", objectId);
           return url;
         }
       }
@@ -730,7 +735,7 @@ public class SDMServiceImpl implements SDMService {
       logger.debug("Using TECHNICAL_USER_FLOW for deletion");
       httpClient = tokenHandler.getHttpClient(binding, connectionPool, null, TECHNICAL_USER_FLOW);
     } else {
-      logger.debug("Using authorities flow for deletion for user: {}", user);
+      logger.debug("Using authorities flow for deletion");
       httpClient = tokenHandler.getHttpClientForAuthoritiesFlow(connectionPool, user);
     }
 
@@ -959,7 +964,7 @@ public class SDMServiceImpl implements SDMService {
         sdmUrl
             + (repoId == null ? SDMConstants.REPOSITORY_ID : repoId)
             + "/objects/"
-            + objectId
+            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
             + "/changeLogs?includeAll=true";
 
     HttpGet getChangeLogRequest = new HttpGet(sdmUrl);
