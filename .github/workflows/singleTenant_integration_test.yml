@@ -11,6 +11,11 @@ on:
         description: 'Specify the branch to use for integration tests'
         required: true
 
+      cf_passcode:
+        description: 'SSO passcode for local act runs (get from https://login.cf.eu12.hana.ondemand.com/passcode). Leave blank for GitHub Actions.'
+        required: false
+        default: ''
+
 permissions:
   contents: read
   id-token: write
@@ -64,7 +69,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -301,7 +315,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -502,7 +525,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -574,7 +606,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -747,7 +788,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -819,7 +869,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -1006,7 +1065,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
@@ -1074,7 +1142,16 @@ jobs:
           echo "🌍 Space determined: $space"
           echo "space=$space" >> $GITHUB_OUTPUT
 
-      - name: Login to Cloud Foundry
+      - name: Login to Cloud Foundry (act - SSO passcode)
+        if: ${{ env.ACT == 'true' }}
+        run: |
+          cf login -a ${{ secrets.CF_API }} \
+                   -o ${{ secrets.CF_ORG }} \
+                   -s ${{ steps.determine_space.outputs.space }} \
+                   --sso-passcode ${{ github.event.inputs.cf_passcode }}
+
+      - name: Login to Cloud Foundry (GitHub Actions - OIDC)
+        if: ${{ env.ACT != 'true' }}
         uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
         with:
           api: ${{ secrets.CF_API }}
