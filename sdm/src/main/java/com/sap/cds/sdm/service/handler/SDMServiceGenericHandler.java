@@ -86,46 +86,47 @@ public class SDMServiceGenericHandler implements EventHandler {
         cqnAnalyzer.analyze((CqnSelect) context.get("cqn")).targetKeyValues();
 
     String id = targetKeys.get("ID").toString();
-    logger.debug("Fetching changelog for attachment ID: {}", id);
+    // The up__ID from the OData key is what the client claims is the parent entity
+    Object upIdObj = targetKeys.get("up__ID");
+    String requestedUpId = upIdObj != null ? upIdObj.toString() : null;
+    logger.debug(
+        "Fetching changelog for attachment ID: {}, requestedUpId: {}", id, requestedUpId);
 
-    // Derive parent entity name and upIdKey to scope the DB lookup by parent record
-    String targetQualifiedName = context.getTarget().getQualifiedName();
-    int lastDot = targetQualifiedName.lastIndexOf('.');
-    String parentEntityName = lastDot > 0 ? targetQualifiedName.substring(0, lastDot) : null;
-    Optional<CdsEntity> parentEntityOpt =
-        parentEntityName != null ? cdsModel.findEntity(parentEntityName) : Optional.empty();
-    String upIdKey =
-        attachmentDraftEntity.isPresent()
-            ? SDMUtils.getUpIdKey(attachmentDraftEntity.get())
-            : "up__ID";
-
-    // fetchUPIDFromCQN extracts the parent record key from the navigation path in the CQN
-    String upId =
-        parentEntityOpt.isPresent()
-            ? SDMUtils.fetchUPIDFromCQN((CqnSelect) context.get("cqn"), parentEntityOpt.get())
-            : null;
-
-    if (upId == null || upId.isEmpty()) {
-      logger.warn("Cannot determine parent scope for changelog request on attachment ID: {}", id);
-      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
-    }
-
-    CmisDocument cmisDocument = lookupAttachmentScoped(attachmentDraftEntity, id, upIdKey, upId);
-
+    // Look up the attachment by ID only (unscoped) to get its actual up__ID from the DB
+    CmisDocument cmisDocument = lookupAttachmentUnscoped(attachmentDraftEntity, id);
     if (cmisDocument.getFileName() == null || cmisDocument.getFileName().isEmpty()) {
       logger.debug("Draft entity returned empty fileName, fetching from active entity");
       Optional<CdsEntity> attachmentActiveEntity =
           cdsModel.findEntity(context.getTarget().getQualifiedName());
-      cmisDocument = lookupAttachmentScoped(attachmentActiveEntity, id, upIdKey, upId);
+      cmisDocument = lookupAttachmentUnscoped(attachmentActiveEntity, id);
     }
 
     if (cmisDocument.getObjectId() == null || cmisDocument.getObjectId().isEmpty()) {
-      logger.warn("Attachment ID {} not found within authorized parent scope (upId: {})", id, upId);
+      logger.warn("Attachment ID {} not found", id);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+
+    // IDOR guard: reject if the attachment's actual parent does not match what the client stated
+    String actualUpId = cmisDocument.getUpId();
+    logger.debug(
+        "IDOR check - attachment ID: {}, requestedUpId: {}, actualUpId: {}",
+        id,
+        requestedUpId,
+        actualUpId);
+    if (requestedUpId != null
+        && !requestedUpId.isEmpty()
+        && (actualUpId == null || !actualUpId.equals(requestedUpId))) {
+      logger.warn(
+          "IDOR attempt: attachment {} belongs to parent {} but was requested under parent {}",
+          id,
+          actualUpId,
+          requestedUpId);
       throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
     }
 
     SDMCredentials sdmCredentials = tokenHandler.getSDMCredentials();
 
+    JSONObject jsonObject;
     try {
       JSONObject objectResponse =
           sdmService.getObject(
@@ -134,6 +135,9 @@ public class SDMServiceGenericHandler implements EventHandler {
         logger.warn("File not found in SDM for objectId: {}", cmisDocument.getObjectId());
         throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
       }
+      jsonObject =
+          sdmService.getChangeLog(
+              cmisDocument.getObjectId(), sdmCredentials, context.getUserInfo().isSystemUser());
     } catch (ServiceException e) {
       String eMsg = e.getMessage();
       String unauthorizedMsg = SDMUtils.getErrorMessage("USER_NOT_AUTHORISED_ERROR");
@@ -146,10 +150,6 @@ public class SDMServiceGenericHandler implements EventHandler {
       }
       throw e;
     }
-
-    JSONObject jsonObject =
-        sdmService.getChangeLog(
-            cmisDocument.getObjectId(), sdmCredentials, context.getUserInfo().isSystemUser());
 
     jsonObject.put("filename", cmisDocument.getFileName());
     logger.info("Changelog fetched for objectId: {}", cmisDocument.getObjectId());
@@ -165,6 +165,13 @@ public class SDMServiceGenericHandler implements EventHandler {
     }
     return dbQuery.getObjectIdForAttachmentID(
         entityOpt.get(), persistenceService, id, upIdKey, upId);
+  }
+
+  private CmisDocument lookupAttachmentUnscoped(Optional<CdsEntity> entityOpt, String id) {
+    if (entityOpt.isEmpty()) {
+      return new CmisDocument();
+    }
+    return dbQuery.getObjectIdForAttachmentID(entityOpt.get(), persistenceService, id);
   }
 
   @On(event = "copyAttachments")

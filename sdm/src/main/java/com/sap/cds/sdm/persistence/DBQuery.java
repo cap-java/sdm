@@ -82,7 +82,8 @@ public class DBQuery {
                 "mimeType",
                 "contentId",
                 "linkUrl",
-                "uploadStatus")
+                "uploadStatus",
+                "up__ID")
             .where(doc -> doc.get("ID").eq(id));
     Result result = persistenceService.run(q);
     Optional<Row> res = result.first();
@@ -99,6 +100,7 @@ public class DBQuery {
       cmisDocument.setUrl(row.get("linkUrl") != null ? row.get("linkUrl").toString() : null);
       cmisDocument.setUploadStatus(
           row.get("uploadStatus") != null ? row.get("uploadStatus").toString() : null);
+      cmisDocument.setUpId(row.get("up__ID") != null ? row.get("up__ID").toString() : null);
     } else {
       logger.debug("No attachment found for ID: {}", id);
     }
