@@ -89,8 +89,7 @@ public class SDMServiceGenericHandler implements EventHandler {
     // The up__ID from the OData key is what the client claims is the parent entity
     Object upIdObj = targetKeys.get("up__ID");
     String requestedUpId = upIdObj != null ? upIdObj.toString() : null;
-    logger.debug(
-        "Fetching changelog for attachment ID: {}, requestedUpId: {}", id, requestedUpId);
+    logger.debug("Fetching changelog for attachment ID: {}, requestedUpId: {}", id, requestedUpId);
 
     // Look up the attachment by ID only (unscoped) to get its actual up__ID from the DB
     CmisDocument cmisDocument = lookupAttachmentUnscoped(attachmentDraftEntity, id);
