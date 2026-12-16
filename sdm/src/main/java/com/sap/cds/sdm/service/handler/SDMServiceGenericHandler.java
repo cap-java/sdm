@@ -135,8 +135,11 @@ public class SDMServiceGenericHandler implements EventHandler {
         throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
       }
     } catch (ServiceException e) {
-      if (e.getMessage() != null
-          && e.getMessage().equals(SDMUtils.getErrorMessage("USER_NOT_AUTHORISED_ERROR"))) {
+      String eMsg = e.getMessage();
+      String unauthorizedMsg = SDMUtils.getErrorMessage("USER_NOT_AUTHORISED_ERROR");
+      if (eMsg != null
+          && (eMsg.equals(SDMErrorMessages.USER_NOT_AUTHORISED_ERROR)
+              || eMsg.equals(unauthorizedMsg))) {
         logger.warn(
             "User not authorized to view changelog for objectId: {}", cmisDocument.getObjectId());
         throw new ServiceException(SDMUtils.getErrorMessage("CHANGELOG_NOT_AUTHORISED_ERROR"));

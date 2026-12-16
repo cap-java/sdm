@@ -34,6 +34,7 @@ public final class SDMUIErrorKeys {
   // Authorization Errors
   public static final String SDM_MISSING_ROLES_EXCEPTION_KEY = "SDM.sdmMissingRolesException";
   public static final String USER_NOT_AUTHORISED_ERROR_KEY = "SDM.userNotAuthorisedError";
+  public static final String CHANGELOG_NOT_AUTHORISED_ERROR_KEY = "SDM.changelogNotAuthorisedError";
   public static final String USER_NOT_AUTHORISED_ERROR_LINK_KEY = "SDM.userNotAuthorisedErrorLink";
   public static final String MIMETYPE_INVALID_ERROR_KEY = "SDM.mimetypeInvalidError";
 
