@@ -22,7 +22,6 @@ import com.sap.cloud.environment.servicebinding.api.ServiceBinding;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -301,11 +300,7 @@ public class SDMServiceImpl implements SDMService {
     }
 
     String sdmUrl =
-        sdmCredentials.getUrl()
-            + "browser/"
-            + repositoryId
-            + "/root?objectId="
-            + URLEncoder.encode(objectId, StandardCharsets.UTF_8);
+        sdmCredentials.getUrl() + "browser/" + repositoryId + "/root?objectId=" + objectId;
     HttpPost updateRequest = new HttpPost(sdmUrl);
 
     // Prepare the request body parts
@@ -379,7 +374,7 @@ public class SDMServiceImpl implements SDMService {
             + "browser/"
             + SDMConstants.REPOSITORY_ID
             + "/root?cmisselector=object&objectId="
-            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
+            + objectId
             + "&succinct=true";
 
     HttpGet getObjectRequest = new HttpGet(sdmUrl);
@@ -432,7 +427,7 @@ public class SDMServiceImpl implements SDMService {
             + "browser/"
             + repositoryId
             + "/root?objectID="
-            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
+            + objectId
             + "&cmisselector=content";
 
     HttpGet getContentRequest = new HttpGet(sdmUrl);
@@ -471,7 +466,7 @@ public class SDMServiceImpl implements SDMService {
             + "browser/"
             + SDMConstants.REPOSITORY_ID
             + "/root?objectID="
-            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
+            + objectId
             + "&cmisselector=content";
 
     HttpGet getContentRequest = new HttpGet(sdmUrl);
@@ -964,7 +959,7 @@ public class SDMServiceImpl implements SDMService {
         sdmUrl
             + (repoId == null ? SDMConstants.REPOSITORY_ID : repoId)
             + "/objects/"
-            + URLEncoder.encode(objectId, StandardCharsets.UTF_8)
+            + objectId
             + "/changeLogs?includeAll=true";
 
     HttpGet getChangeLogRequest = new HttpGet(sdmUrl);

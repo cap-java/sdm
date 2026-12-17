@@ -146,15 +146,8 @@ public class SDMServiceGenericHandlerTest {
     when(mockCqnAnalyzer.analyze(cqnSelect)).thenReturn(mockAnalysisResult);
     when(mockAnalysisResult.targetKeyValues()).thenReturn(targetKeys);
 
-    // Mock parent scope resolution
-    sdmUtilsMock.when(() -> SDMUtils.getUpIdKey(draftEntity)).thenReturn("up__ID");
-    sdmUtilsMock
-        .when(() -> SDMUtils.fetchUPIDFromCQN(cqnSelect, mockParentEntity))
-        .thenReturn("parent-id-123");
-
-    // Mock DB query (scoped by parent)
-    when(dbQuery.getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "test-id-123", "up__ID", "parent-id-123"))
+    // Mock DB query (unscoped — IDOR guard uses fetch-then-verify, not scoped query)
+    when(dbQuery.getObjectIdForAttachmentID(draftEntity, persistenceService, "test-id-123"))
         .thenReturn(cmisDocument);
 
     // Mock token handler
@@ -182,9 +175,7 @@ public class SDMServiceGenericHandlerTest {
                       && jsonResult.has("version");
                 }));
 
-    verify(dbQuery)
-        .getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "test-id-123", "up__ID", "parent-id-123");
+    verify(dbQuery).getObjectIdForAttachmentID(draftEntity, persistenceService, "test-id-123");
     verify(sdmService).getObject("object-123", sdmCredentials, false);
     verify(sdmService).getChangeLog("object-123", sdmCredentials, false);
   }
@@ -227,15 +218,8 @@ public class SDMServiceGenericHandlerTest {
     when(mockCqnAnalyzer.analyze(cqnSelect)).thenReturn(mockAnalysisResult);
     when(mockAnalysisResult.targetKeyValues()).thenReturn(targetKeys);
 
-    // Mock parent scope resolution
-    sdmUtilsMock.when(() -> SDMUtils.getUpIdKey(draftEntity)).thenReturn("up__ID");
-    sdmUtilsMock
-        .when(() -> SDMUtils.fetchUPIDFromCQN(cqnSelect, mockParentEntity))
-        .thenReturn("parent-id-456");
-
-    // Mock DB query (scoped by parent)
-    when(dbQuery.getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "system-id-456", "up__ID", "parent-id-456"))
+    // Mock DB query (unscoped — IDOR guard uses fetch-then-verify, not scoped query)
+    when(dbQuery.getObjectIdForAttachmentID(draftEntity, persistenceService, "system-id-456"))
         .thenReturn(cmisDocument);
 
     // Mock token handler
@@ -321,15 +305,8 @@ public class SDMServiceGenericHandlerTest {
     when(mockCqnAnalyzer.analyze(cqnSelect)).thenReturn(mockAnalysisResult);
     when(mockAnalysisResult.targetKeyValues()).thenReturn(targetKeys);
 
-    // Mock parent scope resolution
-    sdmUtilsMock.when(() -> SDMUtils.getUpIdKey(draftEntity)).thenReturn("up__ID");
-    sdmUtilsMock
-        .when(() -> SDMUtils.fetchUPIDFromCQN(cqnSelect, mockParentEntity))
-        .thenReturn("parent-id-789");
-
-    // Mock DB query (scoped by parent)
-    when(dbQuery.getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "error-id-789", "up__ID", "parent-id-789"))
+    // Mock DB query (unscoped — IDOR guard uses fetch-then-verify, not scoped query)
+    when(dbQuery.getObjectIdForAttachmentID(draftEntity, persistenceService, "error-id-789"))
         .thenReturn(cmisDocument);
 
     // Mock token handler
@@ -384,13 +361,7 @@ public class SDMServiceGenericHandlerTest {
     when(mockCqnAnalyzer.analyze(cqnSelect)).thenReturn(mockAnalysisResult);
     when(mockAnalysisResult.targetKeyValues()).thenReturn(targetKeys);
 
-    sdmUtilsMock.when(() -> SDMUtils.getUpIdKey(draftEntity)).thenReturn("up__ID");
-    sdmUtilsMock
-        .when(() -> SDMUtils.fetchUPIDFromCQN(cqnSelect, mockParentEntity))
-        .thenReturn("parent-id-001");
-
-    when(dbQuery.getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "denied-id-001", "up__ID", "parent-id-001"))
+    when(dbQuery.getObjectIdForAttachmentID(draftEntity, persistenceService, "denied-id-001"))
         .thenReturn(cmisDocument);
 
     when(tokenHandler.getSDMCredentials()).thenReturn(sdmCredentials);
@@ -440,13 +411,7 @@ public class SDMServiceGenericHandlerTest {
     when(mockCqnAnalyzer.analyze(cqnSelect)).thenReturn(mockAnalysisResult);
     when(mockAnalysisResult.targetKeyValues()).thenReturn(targetKeys);
 
-    sdmUtilsMock.when(() -> SDMUtils.getUpIdKey(draftEntity)).thenReturn("up__ID");
-    sdmUtilsMock
-        .when(() -> SDMUtils.fetchUPIDFromCQN(cqnSelect, mockParentEntity))
-        .thenReturn("parent-id-002");
-
-    when(dbQuery.getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "missing-id-002", "up__ID", "parent-id-002"))
+    when(dbQuery.getObjectIdForAttachmentID(draftEntity, persistenceService, "missing-id-002"))
         .thenReturn(cmisDocument);
 
     when(tokenHandler.getSDMCredentials()).thenReturn(sdmCredentials);
@@ -495,15 +460,8 @@ public class SDMServiceGenericHandlerTest {
     when(mockCqnAnalyzer.analyze(cqnSelect)).thenReturn(mockAnalysisResult);
     when(mockAnalysisResult.targetKeyValues()).thenReturn(targetKeys);
 
-    // Mock parent scope resolution
-    sdmUtilsMock.when(() -> SDMUtils.getUpIdKey(draftEntity)).thenReturn("up__ID");
-    sdmUtilsMock
-        .when(() -> SDMUtils.fetchUPIDFromCQN(cqnSelect, mockParentEntity))
-        .thenReturn("null-parent-id");
-
-    // Mock DB query (scoped) to return document with null objectId
-    when(dbQuery.getObjectIdForAttachmentID(
-            draftEntity, persistenceService, "null-object-id", "up__ID", "null-parent-id"))
+    // Mock DB query (unscoped — IDOR guard uses fetch-then-verify, not scoped query)
+    when(dbQuery.getObjectIdForAttachmentID(draftEntity, persistenceService, "null-object-id"))
         .thenReturn(nullObjectIdDocument);
 
     // Act & Assert — handler throws ServiceException (FILE_NOT_FOUND) when objectId is null
