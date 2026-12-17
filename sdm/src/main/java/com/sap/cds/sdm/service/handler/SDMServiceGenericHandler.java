@@ -157,15 +157,6 @@ public class SDMServiceGenericHandler implements EventHandler {
     logger.debug("END: Changelog event");
   }
 
-  private CmisDocument lookupAttachmentScoped(
-      Optional<CdsEntity> entityOpt, String id, String upIdKey, String upId) {
-    if (entityOpt.isEmpty()) {
-      return new CmisDocument();
-    }
-    return dbQuery.getObjectIdForAttachmentID(
-        entityOpt.get(), persistenceService, id, upIdKey, upId);
-  }
-
   private CmisDocument lookupAttachmentUnscoped(Optional<CdsEntity> entityOpt, String id) {
     if (entityOpt.isEmpty()) {
       return new CmisDocument();
