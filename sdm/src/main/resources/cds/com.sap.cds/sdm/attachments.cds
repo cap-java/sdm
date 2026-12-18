@@ -19,7 +19,7 @@ extend aspect Attachments with {
     repositoryId : String;
     objectId : String;
     linkUrl : String default null;
-    type : String @(UI: {IsImageURL: true}) default 'sap-icon://document';
+    type : String default 'sap-icon://document';
     uploadStatus : UploadStatusCode default 'uploading' @readonly ;
     uploadStatusNav : Association to one UploadScanStates on uploadStatusNav.code = uploadStatus;
    }

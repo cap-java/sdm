@@ -845,20 +845,25 @@ public class AttachmentsHandlerUtils {
     logger.debug("Handling SDM update response with code: {}", responseCode);
     switch (responseCode) {
       case 403:
-        logger.warn("SDM update failed with 403 Forbidden for file: {}", fileNameInSDM);
+        logger.warn(
+            "SDM update failed with 403 Forbidden for file: {}",
+            SDMUtils.sanitizeForLog(fileNameInSDM));
         noSDMRoles.add(fileNameInSDM);
         revertAttachmentProperties(
             attachment, fileNameInSDM, propertiesInDB, secondaryTypeProperties, descriptionInSDM);
         break;
       case 409:
         logger.warn(
-            "SDM update failed with 409 Conflict (duplicate filename): {}", filenameInRequest);
+            "SDM update failed with 409 Conflict (duplicate filename): {}",
+            SDMUtils.sanitizeForLog(filenameInRequest));
         duplicateFileNameList.add(filenameInRequest);
         revertAttachmentProperties(
             attachment, fileNameInSDM, propertiesInDB, secondaryTypeProperties, descriptionInSDM);
         break;
       case 404:
-        logger.warn("SDM update failed with 404 Not Found for file: {}", fileNameInSDM);
+        logger.warn(
+            "SDM update failed with 404 Not Found for file: {}",
+            SDMUtils.sanitizeForLog(fileNameInSDM));
         filesNotFound.add(fileNameInSDM);
         revertAttachmentProperties(
             attachment, fileNameInSDM, propertiesInDB, secondaryTypeProperties, descriptionInSDM);

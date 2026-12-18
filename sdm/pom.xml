@@ -49,7 +49,7 @@
         <httpcore5-version>5.4.3</httpcore5-version>
         <httpasyncclient-version>4.1.5</httpasyncclient-version>
         <httpcore-nio-version>4.4.16</httpcore-nio-version>
-        <log4j-api-version>3.0.0-beta2</log4j-api-version>
+        <log4j-api-version>2.24.1</log4j-api-version>
         <rxjava-version>2.2.21</rxjava-version>
     </properties>
 
@@ -308,6 +308,7 @@
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
             <version>5.0.0-alpha.14</version>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
