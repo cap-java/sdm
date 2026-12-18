@@ -212,6 +212,7 @@ public class SDMAttachmentsService extends ServiceDelegator
   private DeletionUserInfo fillDeletionUserInfo(UserInfo userInfo) {
     var deletionUserInfo = DeletionUserInfo.create();
     deletionUserInfo.setName(userInfo.getName());
+    deletionUserInfo.setIsSystemUser(userInfo.isSystemUser());
     return deletionUserInfo;
   }
 }

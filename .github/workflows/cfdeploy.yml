@@ -29,6 +29,7 @@ permissions:
   contents: read
   pull-requests: read
   packages: read  # Added permission to read packages
+  id-token: write
 
 jobs:
   Deploy:
@@ -61,27 +62,37 @@ jobs:
 
       - name: Set REPOSITORY_ID 🔍
         id: set_repository_id
+        env:
+          CF_SPACE: ${{ github.event.inputs.cf_space }}
+          REPO_ID: ${{ github.event.inputs.repository_id }}
         run: |
           echo "🔄 Setting Repository ID..."
-          if [ "${{ github.event.inputs.cf_space }}" = "developcap" ]; then
+          if [ "$CF_SPACE" = "developcap" ]; then
             echo "Using REPOSITORY_ID from secrets"
             echo "::set-output name=repository_id::${{ secrets.REPOSITORY_ID }}"
           else
-            if [ -z "${{ github.event.inputs.repository_id }}" ]; then
+            if [ -z "$REPO_ID" ]; then
               echo "❌ REPOSITORY_ID must be provided for non-developcap spaces"
               exit 1
             else
               echo "Using provided REPOSITORY_ID"
-              echo "::set-output name=repository_id::${{ github.event.inputs.repository_id }}"
+              echo "::set-output name=repository_id::$REPO_ID"
             fi
           fi
+
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ github.event.inputs.cf_space }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
 
       - name: Prepare and Deploy to Cloud Foundry ☁️
         run: |
           set +x
           echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
           echo "::add-mask::$CF_ORG"
           echo "🔄 Preparing to deploy..."
           echo "Current Branch: 📂"
@@ -109,25 +120,11 @@ jobs:
           mbt build
           echo "✅ Build completed!"
 
-          echo "🔧 Installing Cloud Foundry CLI..."
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt update
-          sudo apt install cf8-cli
-
-          cf install-plugin multiapps -f
-
-          echo "🔑 Logging into Cloud Foundry..."
-          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s ${{ github.event.inputs.cf_space }} > /dev/null
-          echo "✅ Logged in successfully!"
-
           echo "🚀 Running cf deploy..."
           cf deploy mta_archives/demoappjava_1.0.0.mtar -f
           echo "✅ Deployment complete!"
         env:
           CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
           CF_ORG: ${{ secrets.CF_ORG }}
 
   SnapshotDeploy:
@@ -180,18 +177,21 @@ jobs:
 
       - name: Set REPOSITORY_ID 🔍
         id: set_repository_id
+        env:
+          CF_SPACE: ${{ github.event.inputs.cf_space }}
+          REPO_ID: ${{ github.event.inputs.repository_id }}
         run: |
           echo "🔄 Setting Repository ID..."
-          if [ "${{ github.event.inputs.cf_space }}" = "developcap" ]; then
+          if [ "$CF_SPACE" = "developcap" ]; then
             echo "Using REPOSITORY_ID from secrets"
             echo "::set-output name=repository_id::${{ secrets.REPOSITORY_ID }}"
           else
-            if [ -z "${{ github.event.inputs.repository_id }}" ]; then
+            if [ -z "$REPO_ID" ]; then
               echo "❌ REPOSITORY_ID must be provided for non-developcap spaces"
               exit 1
             else
               echo "Using provided REPOSITORY_ID"
-              echo "::set-output name=repository_id::${{ github.event.inputs.repository_id }}"
+              echo "::set-output name=repository_id::$REPO_ID"
             fi
           fi
 
@@ -214,12 +214,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Login to Cloud Foundry
+        uses: cap-js/cf-setup@c52742d9cfff538a77265af25c054758da9813da # v2.1.0
+        with:
+          api: ${{ secrets.CF_API }}
+          org: ${{ secrets.CF_ORG }}
+          space: ${{ github.event.inputs.cf_space }}
+          origin: ${{ vars.CF_USER_ORIGIN }}
+          oidc-audience: ${{ vars.CIS_ISSUER_URI }}
+
       - name: Prepare and Deploy to Cloud Foundry ☁️
         run: |
           set +x
           echo "::add-mask::$CF_API"
-          echo "::add-mask::$CF_USER"
-          echo "::add-mask::$CF_PASSWORD"
           echo "::add-mask::$CF_ORG"
           echo "🔄 Preparing to deploy..."
           echo "Current Branch: 📂"
@@ -247,23 +254,9 @@ jobs:
           mbt build
           echo "✅ Build completed!"
 
-          echo "🔧 Installing Cloud Foundry CLI..."
-          wget -q -O - https://packages.cloudfoundry.org/debian/cli.cloudfoundry.org.key | sudo tee /etc/apt/trusted.gpg.d/cloudfoundry.asc
-          echo "deb https://packages.cloudfoundry.org/debian stable main" | sudo tee /etc/apt/sources.list.d/cloudfoundry-cli.list
-          sudo apt update
-          sudo apt install cf8-cli
-
-          cf install-plugin multiapps -f
-
-          echo "🔑 Logging into Cloud Foundry..."
-          cf login -a "$CF_API" -u "$CF_USER" -p "$CF_PASSWORD" -o "$CF_ORG" -s ${{ github.event.inputs.cf_space }} > /dev/null
-          echo "✅ Logged in successfully!"
-
           echo "🚀 Running cf deploy..."
           cf deploy mta_archives/demoappjava_1.0.0.mtar -f
           echo "✅ Deployment complete!"
         env:
           CF_API: ${{ secrets.CF_API }}
-          CF_USER: ${{ secrets.CF_USER }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
           CF_ORG: ${{ secrets.CF_ORG }}

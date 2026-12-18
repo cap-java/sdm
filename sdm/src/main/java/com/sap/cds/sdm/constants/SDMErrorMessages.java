@@ -99,6 +99,8 @@ public class SDMErrorMessages {
       "Virus detected. Remove the file and upload a clean version.";
   public static final String VIRUS_SCAN_IN_PROGRESS_FILE_ERROR =
       "Scan in progress. Wait until the scan is complete before opening the file.";
+  public static final String SCAN_FAILED_FILE_ERROR =
+      "Virus scan failed. The file cannot be opened until it has been successfully scanned.";
   public static final String VIRUS_DETECTED_FILES_PREFIX =
       "We detected a virus, for the following files: \n\n";
   public static final String VIRUS_DETECTED_FILES_SUFFIX =

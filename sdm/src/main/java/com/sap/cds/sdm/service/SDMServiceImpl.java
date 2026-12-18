@@ -485,7 +485,7 @@ public class SDMServiceImpl implements SDMService {
       for (String line : lines) {
         if (line.startsWith("URL=")) {
           String url = line.substring(4).trim();
-          logger.info("Extracted link URL for objectId {}: {}", objectId, url);
+          logger.info("Extracted link URL for objectId {}", objectId);
           return url;
         }
       }
@@ -730,7 +730,7 @@ public class SDMServiceImpl implements SDMService {
       logger.debug("Using TECHNICAL_USER_FLOW for deletion");
       httpClient = tokenHandler.getHttpClient(binding, connectionPool, null, TECHNICAL_USER_FLOW);
     } else {
-      logger.debug("Using authorities flow for deletion for user: {}", user);
+      logger.debug("Using authorities flow for deletion");
       httpClient = tokenHandler.getHttpClientForAuthoritiesFlow(connectionPool, user);
     }
 

@@ -189,6 +189,9 @@ public class SDMAdminServiceImpl implements SDMAdminService {
 
     String baseTokenUrl = sdmCredentials.getBaseTokenUrl();
     if (subdomain != null && !subdomain.isEmpty()) {
+      if (!subdomain.matches("^[a-zA-Z0-9-]+$")) {
+        throw new ServiceException("Invalid subdomain format");
+      }
       try {
         String providersubdomain =
             baseTokenUrl.substring(baseTokenUrl.indexOf("/") + 2, baseTokenUrl.indexOf("."));

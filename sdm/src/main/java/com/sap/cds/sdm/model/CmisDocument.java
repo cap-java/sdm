@@ -32,4 +32,5 @@ public class CmisDocument {
   private String uploadStatus;
   private String description;
   private Map<String, Object> secondaryProperties;
+  private String upId;
 }

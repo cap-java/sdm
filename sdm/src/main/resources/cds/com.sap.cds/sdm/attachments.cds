@@ -15,11 +15,11 @@ type UploadStatusCode : String(32) enum {
    VirusScanInprogress;
 }
 extend aspect Attachments with {
-    folderId : String;
-    repositoryId : String;
-    objectId : String;
-    linkUrl : String default null;
-    type : String @(UI: {IsImageURL: true}) default 'sap-icon://document';
+    folderId : String @readonly;
+    repositoryId : String @readonly;
+    objectId : String @readonly;
+    linkUrl : String default null @readonly;
+    type : String default 'sap-icon://document';
     uploadStatus : UploadStatusCode default 'uploading' @readonly ;
     uploadStatusNav : Association to one UploadScanStates on uploadStatusNav.code = uploadStatus;
    }

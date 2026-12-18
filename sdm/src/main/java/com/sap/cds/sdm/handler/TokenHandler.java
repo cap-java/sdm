@@ -8,6 +8,7 @@ import com.sap.cds.sdm.constants.SDMConstants;
 import com.sap.cds.sdm.model.SDMCredentials;
 import com.sap.cds.sdm.service.SDMPropertySupplier;
 import com.sap.cds.sdm.service.SDMUser;
+import com.sap.cds.services.ServiceException;
 import com.sap.cds.services.environment.CdsProperties;
 import com.sap.cloud.environment.servicebinding.api.DefaultServiceBindingAccessor;
 import com.sap.cloud.environment.servicebinding.api.ServiceBinding;
@@ -119,6 +120,9 @@ public class TokenHandler {
     String baseTokenUrl = uaa.get(SDM_TOKEN_ENDPOINT).toString();
     logger.debug("getHttpClient - base token URL: {}", baseTokenUrl);
     if (subdomain != null && !subdomain.isEmpty()) {
+      if (!subdomain.matches("^[a-zA-Z0-9-]+$")) {
+        throw new ServiceException("Invalid subdomain format");
+      }
       String providerSubdomain =
           baseTokenUrl.substring(baseTokenUrl.indexOf("/") + 2, baseTokenUrl.indexOf("."));
       baseTokenUrl = baseTokenUrl.replace(providerSubdomain, subdomain);
