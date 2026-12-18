@@ -6,8 +6,7 @@
             "source": "^/odata/(.*)$",
             "target": "/odata/$1",
             "destination": "backend",
-            "authenticationType": "xsuaa",
-            "csrfProtection": false
+            "authenticationType": "xsuaa"
           },
 	  {
 		"source": "^/app/(.*)$",
