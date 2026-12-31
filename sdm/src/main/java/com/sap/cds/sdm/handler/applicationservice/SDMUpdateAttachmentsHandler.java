@@ -563,7 +563,8 @@ public class SDMUpdateAttachmentsHandler implements EventHandler {
               cmisDocument,
               updatedSecondaryProperties,
               secondaryPropertiesWithInvalidDefinitions,
-              context.getUserInfo().isSystemUser());
+              context.getUserInfo().isSystemUser(),
+              context.getUserInfo().getTenant());
 
       logger.info("SDM update response code: {} for attachment ID: {}", responseCode, id);
 

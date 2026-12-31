@@ -22,6 +22,7 @@ import com.sap.cloud.environment.servicebinding.api.ServiceBinding;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -206,7 +207,8 @@ public class SDMServiceImpl implements SDMService {
       }
       logger.debug("formResponse - END status: {}, objectId: {}", status, objectId);
     } catch (Exception e) {
-      throw new ServiceException(e.getMessage());
+      logger.error("Failed to process response: {}", e.getMessage(), e);
+      throw new ServiceException("Failed to process response");
     }
   }
 
@@ -216,7 +218,8 @@ public class SDMServiceImpl implements SDMService {
       CmisDocument cmisDocument,
       Map<String, String> secondaryProperties,
       Map<String, String> secondaryPropertiesWithInvalidDefinitions,
-      boolean isSystemUser)
+      boolean isSystemUser,
+      String tenantId)
       throws ServiceException {
     logger.debug("START: updateAttachments for objectId: {}", cmisDocument.getObjectId());
     String repositoryId = SDMConstants.REPOSITORY_ID;
@@ -230,7 +233,8 @@ public class SDMServiceImpl implements SDMService {
           getSecondaryTypes(
               repositoryId,
               sdmCredentials,
-              isSystemUser); // Fetching the secondary types from the SDM repository
+              isSystemUser,
+              tenantId); // Fetching the secondary types from the SDM repository
     } catch (Exception e) {
       String errorMessage = e.getMessage();
       if (errorMessage != null && errorMessage.length() >= 3) {
@@ -242,7 +246,8 @@ public class SDMServiceImpl implements SDMService {
     List<String> validSecondaryProperties;
     try {
       validSecondaryProperties =
-          getValidSecondaryProperties(secondaryTypes, sdmCredentials, repositoryId, isSystemUser);
+          getValidSecondaryProperties(
+              secondaryTypes, sdmCredentials, repositoryId, isSystemUser, tenantId);
     } catch (Exception e) {
       String errorMessage = e.getMessage();
       if (errorMessage != null && errorMessage.length() >= 3) {
@@ -253,12 +258,14 @@ public class SDMServiceImpl implements SDMService {
     }
     SecondaryTypesKey secondaryTypesKey = new SecondaryTypesKey();
     secondaryTypesKey.setRepositoryId(repositoryId);
+    secondaryTypesKey.setTenantId(tenantId);
     CacheConfig.getSecondaryTypesCache()
         .put(
             secondaryTypesKey,
             secondaryTypes); // Setting the secondary types we just fetched in the cache
     SecondaryPropertiesKey secondaryPropertiesKey = new SecondaryPropertiesKey();
     secondaryPropertiesKey.setRepositoryId(repositoryId);
+    secondaryPropertiesKey.setTenantId(tenantId);
     CacheConfig.getSecondaryPropertiesCache()
         .put(
             secondaryPropertiesKey,
@@ -438,7 +445,7 @@ public class SDMServiceImpl implements SDMService {
         if (responseCode == 404) {
           throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
         }
-        throw new ServiceException("Unexpected code " + responseCode);
+        throw new ServiceException(SDMUtils.getErrorMessage("ATTACHMENT_NOT_FOUND"));
       }
       byte[] responseBody = EntityUtils.toByteArray(response.getEntity());
       logger.debug(
@@ -554,34 +561,50 @@ public class SDMServiceImpl implements SDMService {
     logger.debug("START: getFolderIdByPath for parentId: {}", parentId);
     String grantType = isSystemUser ? TECHNICAL_USER_FLOW : NAMED_USER_FLOW;
     logger.info("This is a :" + grantType + " flow");
-    String folderId = null;
     var httpClient = tokenHandler.getHttpClient(binding, connectionPool, null, grantType);
+
+    // Try encoded path first (safe for new folders and UUIDs with no special chars)
+    String encodedParentId = URLEncoder.encode(parentId, StandardCharsets.UTF_8);
+    String folderId = lookupFolderByPath(encodedParentId, repositoryId, sdmCredentials, httpClient);
+
+    // Fall back to unencoded path for folders created before encoding was introduced
+    if (folderId == null && !encodedParentId.equals(parentId)) {
+      logger.debug(
+          "getFolderIdByPath - encoded path not found, retrying with unencoded path: {}", parentId);
+      folderId = lookupFolderByPath(parentId, repositoryId, sdmCredentials, httpClient);
+    }
+
+    logger.debug("END: getFolderIdByPath - folderId: {}", folderId);
+    return folderId;
+  }
+
+  private String lookupFolderByPath(
+      String path, String repositoryId, SDMCredentials sdmCredentials, HttpClient httpClient) {
     String sdmUrl =
         sdmCredentials.getUrl()
             + "browser/"
             + repositoryId
             + "/root/"
-            + parentId
+            + path
             + "?cmisselector=object";
     HttpGet getFolderRequest = new HttpGet(sdmUrl);
-    logger.debug("getFolderIdByPath - GET URL: {}", sdmUrl);
+    logger.debug("lookupFolderByPath - GET URL: {}", sdmUrl);
     try (var response = (CloseableHttpResponse) httpClient.execute(getFolderRequest)) {
       int responseCode = response.getStatusLine().getStatusCode();
-      logger.debug("getFolderIdByPath - response code: {}", responseCode);
+      logger.debug("lookupFolderByPath - response code: {}", responseCode);
       if (responseCode == 200) {
         JSONObject jsonObject = new JSONObject(EntityUtils.toString(response.getEntity()));
-        folderId =
-            jsonObject
-                .getJSONObject("properties")
-                .getJSONObject("cmis:objectId")
-                .getString("value");
+        return jsonObject
+            .getJSONObject("properties")
+            .getJSONObject("cmis:objectId")
+            .getString("value");
       } else if (responseCode == 404) {
-        logger.debug("getFolderIdByPath - folder not found for path: {}", parentId);
+        logger.debug("lookupFolderByPath - folder not found for path: {}", path);
+        return null;
       } else if (responseCode == 403) {
         throw new ServiceException(SDMUtils.getErrorMessage("USER_NOT_AUTHORISED_ERROR"));
       }
-      logger.debug("END: getFolderIdByPath - folderId: {}", folderId);
-      return folderId;
+      return null;
     } catch (IOException e) {
       throw new ServiceException(SDMErrorMessages.getCouldNotUploadDocument());
     }
@@ -622,8 +645,8 @@ public class SDMServiceImpl implements SDMService {
             SDMUtils.getErrorMessage("FAILED_TO_CREATE_FOLDER") + ". " + responseBody);
       }
     } catch (IOException e) {
-      throw new ServiceException(
-          SDMUtils.getErrorMessage("FAILED_TO_CREATE_FOLDER") + " " + e.getMessage());
+      logger.error("Failed to create folder: {}", e.getMessage(), e);
+      throw new ServiceException(SDMUtils.getErrorMessage("FAILED_TO_CREATE_FOLDER"));
     }
   }
 
@@ -757,11 +780,12 @@ public class SDMServiceImpl implements SDMService {
 
   @Override
   public List<String> getSecondaryTypes(
-      String repositoryId, SDMCredentials sdmCredentials, boolean isSystemUser)
+      String repositoryId, SDMCredentials sdmCredentials, boolean isSystemUser, String tenantId)
       throws ServiceException {
     logger.debug("START: getSecondaryTypes for repositoryId: {}", repositoryId);
     SecondaryTypesKey secondaryTypesKey = new SecondaryTypesKey();
     secondaryTypesKey.setRepositoryId(repositoryId);
+    secondaryTypesKey.setTenantId(tenantId);
     List<String> secondaryTypes = new ArrayList<>();
     secondaryTypes = CacheConfig.getSecondaryTypesCache().get(secondaryTypesKey);
     if (secondaryTypes == null) {
@@ -808,11 +832,13 @@ public class SDMServiceImpl implements SDMService {
       List<String> secondaryTypes,
       SDMCredentials sdmCredentials,
       String repositoryId,
-      boolean isSystemUser) {
+      boolean isSystemUser,
+      String tenantId) {
     logger.debug("START: getValidSecondaryProperties for repositoryId: {}", repositoryId);
     SecondaryPropertiesKey secondaryPropertiesKey = new SecondaryPropertiesKey();
     String grantType = isSystemUser ? TECHNICAL_USER_FLOW : NAMED_USER_FLOW;
     secondaryPropertiesKey.setRepositoryId(repositoryId);
+    secondaryPropertiesKey.setTenantId(tenantId);
     List<String> validSecondaryProperties =
         CacheConfig.getSecondaryPropertiesCache().get(secondaryPropertiesKey);
     if (validSecondaryProperties == null) {
