@@ -112,9 +112,11 @@ public class SDMServiceGenericHandler implements EventHandler {
         id,
         requestedUpId,
         actualUpId);
-    if (requestedUpId != null
-        && !requestedUpId.isEmpty()
-        && (actualUpId == null || !actualUpId.equals(requestedUpId))) {
+    if (requestedUpId == null || requestedUpId.isEmpty()) {
+      logger.warn("IDOR guard: up__ID missing in request for attachment {}", id);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+    if (actualUpId == null || !actualUpId.equals(requestedUpId)) {
       logger.warn(
           "IDOR attempt: attachment {} belongs to parent {} but was requested under parent {}",
           id,
@@ -471,9 +473,11 @@ public class SDMServiceGenericHandler implements EventHandler {
         dbQuery.getObjectIdForAttachmentID(attachmentEntity.get(), persistenceService, id);
     // IDOR guard: reject if attachment's actual parent does not match client-supplied up__ID
     String actualUpId = cmisDocument.getUpId();
-    if (requestedUpId != null
-        && !requestedUpId.isEmpty()
-        && (actualUpId == null || !actualUpId.equals(requestedUpId))) {
+    if (requestedUpId == null || requestedUpId.isEmpty()) {
+      logger.warn("IDOR guard: up__ID missing in openAttachment request for attachment {}", id);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+    if (actualUpId == null || !actualUpId.equals(requestedUpId)) {
       logger.warn(
           "IDOR attempt in openAttachment: attachment {} belongs to parent {} but was requested under parent {}",
           id,
@@ -764,9 +768,11 @@ public class SDMServiceGenericHandler implements EventHandler {
         dbQuery.getObjectIdForAttachmentID(attachmentDraftEntity.get(), persistenceService, ID);
     // IDOR guard: reject if attachment's actual parent does not match client-supplied up__ID
     String actualUpId = cmisDocument.getUpId();
-    if (requestedUpId != null
-        && !requestedUpId.isEmpty()
-        && (actualUpId == null || !actualUpId.equals(requestedUpId))) {
+    if (requestedUpId == null || requestedUpId.isEmpty()) {
+      logger.warn("IDOR guard: up__ID missing in editLink request for attachment {}", ID);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+    if (actualUpId == null || !actualUpId.equals(requestedUpId)) {
       logger.warn(
           "IDOR attempt in editLink: attachment {} belongs to parent {} but was requested under parent {}",
           ID,
