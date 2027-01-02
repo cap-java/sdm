@@ -134,7 +134,12 @@ public class SDMCustomServiceHandler {
     if (!customPropertiesInSDM.isEmpty()) {
       List<Map<String, String>> copyFailures =
           findAttachmentsWithInvalidSecondaryProperties(
-              objectIds, customPropertiesInSDM, repositoryId, sdmCredentials, isSystemUser);
+              objectIds,
+              customPropertiesInSDM,
+              repositoryId,
+              sdmCredentials,
+              isSystemUser,
+              context.getUserInfo().getTenant());
       if (!copyFailures.isEmpty()) {
         buildAndWarnCopyFailures(copyFailures, context);
         // Remove invalid objectIds and proceed with valid ones
@@ -216,13 +221,14 @@ public class SDMCustomServiceHandler {
       Set<String> customPropertiesInSDM,
       String repositoryId,
       SDMCredentials sdmCredentials,
-      Boolean isSystemUser)
+      Boolean isSystemUser,
+      String tenantId)
       throws IOException {
     List<String> secondaryTypes =
-        sdmService.getSecondaryTypes(repositoryId, sdmCredentials, isSystemUser);
+        sdmService.getSecondaryTypes(repositoryId, sdmCredentials, isSystemUser, tenantId);
     List<String> validSecondaryProperties =
         sdmService.getValidSecondaryProperties(
-            secondaryTypes, sdmCredentials, repositoryId, isSystemUser);
+            secondaryTypes, sdmCredentials, repositoryId, isSystemUser, tenantId);
 
     List<Map<String, String>> failures = new ArrayList<>();
     for (String objectId : objectIds) {
@@ -743,7 +749,10 @@ public class SDMCustomServiceHandler {
     try {
       secondaryTypes =
           sdmService.getSecondaryTypes(
-              request.getRepositoryId(), request.getSdmCredentials(), request.getIsSystemUser());
+              request.getRepositoryId(),
+              request.getSdmCredentials(),
+              request.getIsSystemUser(),
+              request.getContext().getUserInfo().getTenant());
       logger.info(
           "Fetched {} secondary types from SDM repository: {}",
           secondaryTypes.size(),
@@ -761,7 +770,8 @@ public class SDMCustomServiceHandler {
               secondaryTypes,
               request.getSdmCredentials(),
               request.getRepositoryId(),
-              request.getIsSystemUser());
+              request.getIsSystemUser(),
+              request.getContext().getUserInfo().getTenant());
       logger.info(
           "Fetched {} valid secondary properties from SDM: {}",
           validSecondaryProperties.size(),

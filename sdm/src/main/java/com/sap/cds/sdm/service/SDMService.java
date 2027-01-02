@@ -45,20 +45,23 @@ public interface SDMService {
       CmisDocument cmisDocument,
       Map<String, String> secondaryProperties,
       Map<String, String> secondaryPropertiesWithInvalidDefinitions,
-      boolean isSystemUser)
+      boolean isSystemUser,
+      String tenantId)
       throws ServiceException;
 
   public JSONObject getObject(String objectId, SDMCredentials sdmCredentials, boolean isSystemUser)
       throws IOException;
 
   public List<String> getSecondaryTypes(
-      String repositoryId, SDMCredentials sdmCredentials, boolean isSystemUser) throws IOException;
+      String repositoryId, SDMCredentials sdmCredentials, boolean isSystemUser, String tenantId)
+      throws IOException;
 
   public List<String> getValidSecondaryProperties(
       List<String> secondaryTypes,
       SDMCredentials sdmCredentials,
       String repositoryId,
-      boolean isSystemUser)
+      boolean isSystemUser,
+      String tenantId)
       throws IOException;
 
   public Map<String, String> copyAttachment(

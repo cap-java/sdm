@@ -119,6 +119,7 @@ public class SDMServiceGenericHandlerTest {
 
     Map<String, Object> targetKeys = new HashMap<>();
     targetKeys.put("ID", "test-id-123");
+    targetKeys.put("up__ID", "parent-entity-1");
 
     JSONObject mockChangeLogResult = new JSONObject();
     mockChangeLogResult.put("changes", "change data");
@@ -126,6 +127,7 @@ public class SDMServiceGenericHandlerTest {
 
     cmisDocument.setFileName("test-document.pdf");
     cmisDocument.setObjectId("object-123");
+    cmisDocument.setUpId("parent-entity-1");
 
     // Mock the context
     when(mockLogContext.getModel()).thenReturn(cdsModel);
@@ -191,12 +193,14 @@ public class SDMServiceGenericHandlerTest {
 
     Map<String, Object> targetKeys = new HashMap<>();
     targetKeys.put("ID", "system-id-456");
+    targetKeys.put("up__ID", "parent-system-1");
 
     JSONObject mockChangeLogResult = new JSONObject();
     mockChangeLogResult.put("systemChanges", "system change data");
 
     cmisDocument.setFileName("system-document.pdf");
     cmisDocument.setObjectId("system-object-456");
+    cmisDocument.setUpId("parent-system-1");
 
     // Mock the context
     when(mockLogContext.getModel()).thenReturn(cdsModel);
@@ -282,9 +286,11 @@ public class SDMServiceGenericHandlerTest {
 
     Map<String, Object> targetKeys = new HashMap<>();
     targetKeys.put("ID", "error-id-789");
+    targetKeys.put("up__ID", "parent-error-1");
 
     cmisDocument.setFileName("error-document.pdf");
     cmisDocument.setObjectId("error-object-789");
+    cmisDocument.setUpId("parent-error-1");
 
     // Mock the context
     when(mockLogContext.getModel()).thenReturn(cdsModel);
@@ -340,9 +346,11 @@ public class SDMServiceGenericHandlerTest {
 
     Map<String, Object> targetKeys = new HashMap<>();
     targetKeys.put("ID", "denied-id-001");
+    targetKeys.put("up__ID", "parent-denied-1");
 
     cmisDocument.setFileName("denied-doc.pdf");
     cmisDocument.setObjectId("denied-object-001");
+    cmisDocument.setUpId("parent-denied-1");
 
     when(mockLogContext.getModel()).thenReturn(cdsModel);
     when(mockLogContext.getTarget()).thenReturn(mockTarget);
@@ -390,9 +398,11 @@ public class SDMServiceGenericHandlerTest {
 
     Map<String, Object> targetKeys = new HashMap<>();
     targetKeys.put("ID", "missing-id-002");
+    targetKeys.put("up__ID", "parent-missing-1");
 
     cmisDocument.setFileName("missing-doc.pdf");
     cmisDocument.setObjectId("missing-object-002");
+    cmisDocument.setUpId("parent-missing-1");
 
     when(mockLogContext.getModel()).thenReturn(cdsModel);
     when(mockLogContext.getTarget()).thenReturn(mockTarget);
@@ -1273,7 +1283,8 @@ public class SDMServiceGenericHandlerTest {
 
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
 
     // Mock for _drafts entity
     when(cdsModel.findEntity("MyService.MyEntity.attachments_drafts"))
@@ -1285,6 +1296,7 @@ public class SDMServiceGenericHandlerTest {
     cmisDocument.setMimeType("application/internet-shortcut");
     cmisDocument.setUrl("http://shortcut-url");
     cmisDocument.setObjectId("object-123");
+    cmisDocument.setUpId("parent-entity");
 
     when(dbQuery.getObjectIdForAttachmentID(cdsEntity, persistenceService, "123"))
         .thenReturn(cmisDocument);
@@ -1320,13 +1332,15 @@ public class SDMServiceGenericHandlerTest {
 
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
 
     // First call returns a CmisDocument with no fileName (simulate non-draft)
     CmisDocument emptyDoc = new CmisDocument();
     emptyDoc.setFileName("");
     emptyDoc.setMimeType("application/pdf");
     emptyDoc.setUrl(null);
+    emptyDoc.setUpId("parent-entity");
 
     // Second call returns a valid document
     CmisDocument cmisDocument = new CmisDocument();
@@ -1366,7 +1380,8 @@ public class SDMServiceGenericHandlerTest {
 
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
 
     when(cdsModel.findEntity("MyService.MyEntity.attachments_drafts"))
         .thenReturn(Optional.of(cdsEntity));
@@ -1376,6 +1391,7 @@ public class SDMServiceGenericHandlerTest {
     cmisDocument.setFileName("file.pdf");
     cmisDocument.setMimeType("application/pdf");
     cmisDocument.setUrl("http://file-url");
+    cmisDocument.setUpId("parent-entity");
 
     when(dbQuery.getObjectIdForAttachmentID(cdsEntity, persistenceService, "123"))
         .thenReturn(cmisDocument);
@@ -1401,13 +1417,15 @@ public class SDMServiceGenericHandlerTest {
     when(userInfo.isSystemUser()).thenReturn(false);
 
     AnalysisResult analysisResult = mock(AnalysisResult.class);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
 
     CqnAnalyzer analyzer = mock(CqnAnalyzer.class);
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
 
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
 
+    cmisDocument.setUpId("parent-entity");
     when(dbQuery.getObjectIdForAttachmentID(eq(draftEntity), eq(persistenceService), eq("123")))
         .thenReturn(cmisDocument);
     when(mockContext.get("url")).thenReturn("http://newlink.com");
@@ -1443,13 +1461,15 @@ public class SDMServiceGenericHandlerTest {
     when(userInfo.isSystemUser()).thenReturn(false);
 
     AnalysisResult analysisResult = mock(AnalysisResult.class);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
 
     CqnAnalyzer analyzer = mock(CqnAnalyzer.class);
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
 
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
 
+    cmisDocument.setUpId("parent-entity");
     when(dbQuery.getObjectIdForAttachmentID(eq(draftEntity), eq(persistenceService), eq("123")))
         .thenReturn(cmisDocument);
     when(mockContext.get("url")).thenReturn("http://badlink.com");
@@ -1482,7 +1502,8 @@ public class SDMServiceGenericHandlerTest {
 
     CqnAnalyzer analyzer = mock(CqnAnalyzer.class);
     AnalysisResult analysisResult = mock(AnalysisResult.class);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
 
@@ -1491,6 +1512,7 @@ public class SDMServiceGenericHandlerTest {
     linkDocument.setMimeType("application/internet-shortcut");
     linkDocument.setUrl("http://test.com");
     linkDocument.setObjectId("object123");
+    linkDocument.setUpId("parent-entity");
     when(dbQuery.getObjectIdForAttachmentID(eq(draftEntity), eq(persistenceService), eq("123")))
         .thenReturn(linkDocument);
 
@@ -1522,13 +1544,15 @@ public class SDMServiceGenericHandlerTest {
 
     CqnAnalyzer analyzer = mock(CqnAnalyzer.class);
     AnalysisResult analysisResult = mock(AnalysisResult.class);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
 
     CmisDocument regularDocument = new CmisDocument();
     regularDocument.setFileName("test.pdf");
     regularDocument.setMimeType("application/pdf");
+    regularDocument.setUpId("parent-entity");
     when(dbQuery.getObjectIdForAttachmentID(eq(draftEntity), eq(persistenceService), eq("123")))
         .thenReturn(regularDocument);
 
@@ -1555,13 +1579,15 @@ public class SDMServiceGenericHandlerTest {
 
     CqnAnalyzer analyzer = mock(CqnAnalyzer.class);
     AnalysisResult analysisResult = mock(AnalysisResult.class);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
 
     // First call returns document with empty filename (triggers fallback)
     CmisDocument emptyDocument = new CmisDocument();
     emptyDocument.setFileName("");
+    emptyDocument.setUpId("parent-entity");
     when(dbQuery.getObjectIdForAttachmentID(eq(draftEntity), eq(persistenceService), eq("123")))
         .thenReturn(emptyDocument);
 
@@ -1848,13 +1874,15 @@ public class SDMServiceGenericHandlerTest {
     when(userInfo.isSystemUser()).thenReturn(false);
 
     AnalysisResult analysisResult = mock(AnalysisResult.class);
-    when(analysisResult.targetKeyValues()).thenReturn(Map.of("ID", "123"));
+    when(analysisResult.targetKeyValues())
+        .thenReturn(Map.of("ID", "123", "up__ID", "parent-entity"));
 
     CqnAnalyzer analyzer = mock(CqnAnalyzer.class);
     when(analyzer.analyze(any(CqnSelect.class))).thenReturn(analysisResult);
 
     cqnAnalyzerMock.when(() -> CqnAnalyzer.create(cdsModel)).thenReturn(analyzer);
 
+    cmisDocument.setUpId("parent-entity");
     when(dbQuery.getObjectIdForAttachmentID(eq(draftEntity), eq(persistenceService), eq("123")))
         .thenReturn(cmisDocument);
     when(mockContext.get("url")).thenReturn("http://newlink.com");

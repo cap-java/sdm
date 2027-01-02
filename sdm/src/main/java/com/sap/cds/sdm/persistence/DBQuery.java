@@ -73,18 +73,35 @@ public class DBQuery {
         "Fetching objectId for attachment ID: {} from entity: {}",
         id,
         attachmentEntity.getQualifiedName());
-    CqnSelect q =
-        Select.from(attachmentEntity)
-            .columns(
-                "objectId",
-                "folderId",
-                "fileName",
-                "mimeType",
-                "contentId",
-                "linkUrl",
-                "uploadStatus",
-                "up__ID")
-            .where(doc -> doc.get("ID").eq(id));
+    boolean isDraftEntity = attachmentEntity.getQualifiedName().endsWith("_drafts");
+    CqnSelect q;
+    if (isDraftEntity) {
+      q =
+          Select.from(attachmentEntity)
+              .columns(
+                  "objectId",
+                  "folderId",
+                  "fileName",
+                  "mimeType",
+                  "contentId",
+                  "linkUrl",
+                  "uploadStatus",
+                  "up__ID")
+              .where(doc -> doc.get("ID").eq(id).and(doc.get("IsActiveEntity").eq(false)));
+    } else {
+      q =
+          Select.from(attachmentEntity)
+              .columns(
+                  "objectId",
+                  "folderId",
+                  "fileName",
+                  "mimeType",
+                  "contentId",
+                  "linkUrl",
+                  "uploadStatus",
+                  "up__ID")
+              .where(doc -> doc.get("ID").eq(id));
+    }
     Result result = persistenceService.run(q);
     Optional<Row> res = result.first();
     CmisDocument cmisDocument = new CmisDocument();

@@ -112,9 +112,11 @@ public class SDMServiceGenericHandler implements EventHandler {
         id,
         requestedUpId,
         actualUpId);
-    if (requestedUpId != null
-        && !requestedUpId.isEmpty()
-        && (actualUpId == null || !actualUpId.equals(requestedUpId))) {
+    if (requestedUpId == null || requestedUpId.isEmpty()) {
+      logger.warn("IDOR guard: up__ID missing in request for attachment {}", id);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+    if (actualUpId == null || !actualUpId.equals(requestedUpId)) {
       logger.warn(
           "IDOR attempt: attachment {} belongs to parent {} but was requested under parent {}",
           id,
@@ -464,9 +466,25 @@ public class SDMServiceGenericHandler implements EventHandler {
         cqnAnalyzer.analyze((CqnSelect) context.get("cqn")).targetKeyValues();
     // get the objectId against the Id
     String id = targetKeys.get("ID").toString();
-    logger.debug("Opening attachment with ID: {}", id);
+    Object upIdObj = targetKeys.get("up__ID");
+    String requestedUpId = upIdObj != null ? upIdObj.toString() : null;
+    logger.debug("Opening attachment with ID: {}, requestedUpId: {}", id, requestedUpId);
     CmisDocument cmisDocument =
         dbQuery.getObjectIdForAttachmentID(attachmentEntity.get(), persistenceService, id);
+    // IDOR guard: reject if attachment's actual parent does not match client-supplied up__ID
+    String actualUpId = cmisDocument.getUpId();
+    if (requestedUpId == null || requestedUpId.isEmpty()) {
+      logger.warn("IDOR guard: up__ID missing in openAttachment request for attachment {}", id);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+    if (actualUpId == null || !actualUpId.equals(requestedUpId)) {
+      logger.warn(
+          "IDOR attempt in openAttachment: attachment {} belongs to parent {} but was requested under parent {}",
+          id,
+          actualUpId,
+          requestedUpId);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
     if (cmisDocument.getUploadStatus() != null
         && cmisDocument
             .getUploadStatus()
@@ -690,6 +708,12 @@ public class SDMServiceGenericHandler implements EventHandler {
     }
 
     String upID = SDMUtils.fetchUPIDFromCQN(select, parentEntity.get());
+    if (upID == null || upID.isEmpty()) {
+      logger.warn(
+          "Cannot create link: upID is null or empty for entity {}",
+          parentEntity.get().getQualifiedName());
+      throw new ServiceException(SDMUtils.getErrorMessage("ENTITY_PROCESSING_ERROR_LINK"));
+    }
     String filenameInRequest = context.get("name").toString();
 
     Result result =
@@ -737,9 +761,25 @@ public class SDMServiceGenericHandler implements EventHandler {
     Map<String, Object> targetKeys =
         cqnAnalyzer.analyze((CqnSelect) context.get("cqn")).targetKeyValues();
     String ID = targetKeys.get("ID").toString();
-    logger.debug("Editing link with ID: {}", ID);
+    Object upIdObj = targetKeys.get("up__ID");
+    String requestedUpId = upIdObj != null ? upIdObj.toString() : null;
+    logger.debug("Editing link with ID: {}, requestedUpId: {}", ID, requestedUpId);
     CmisDocument cmisDocument =
         dbQuery.getObjectIdForAttachmentID(attachmentDraftEntity.get(), persistenceService, ID);
+    // IDOR guard: reject if attachment's actual parent does not match client-supplied up__ID
+    String actualUpId = cmisDocument.getUpId();
+    if (requestedUpId == null || requestedUpId.isEmpty()) {
+      logger.warn("IDOR guard: up__ID missing in editLink request for attachment {}", ID);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
+    if (actualUpId == null || !actualUpId.equals(requestedUpId)) {
+      logger.warn(
+          "IDOR attempt in editLink: attachment {} belongs to parent {} but was requested under parent {}",
+          ID,
+          actualUpId,
+          requestedUpId);
+      throw new ServiceException(SDMUtils.getErrorMessage("FILE_NOT_FOUND_ERROR"));
+    }
     cmisDocument.setUrl(context.get("url").toString());
     SDMCredentials sdmCredentials = tokenHandler.getSDMCredentials();
     cmisDocument.setRepositoryId(SDMConstants.REPOSITORY_ID);

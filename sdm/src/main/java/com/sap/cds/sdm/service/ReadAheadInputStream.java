@@ -206,7 +206,10 @@ public class ReadAheadInputStream extends InputStream {
         return; // No more data, return EOF
       }
 
-      currentBuffer = chunkQueue.take(); // Fetch from preloaded queue
+      currentBuffer = chunkQueue.poll(30, TimeUnit.SECONDS); // Wait up to 30s for next chunk
+      if (currentBuffer == null) {
+        throw new IOException("Timed out waiting for next upload chunk — stream ended prematurely");
+      }
       currentBufferSize = currentBuffer.length;
       position.set(0);
 

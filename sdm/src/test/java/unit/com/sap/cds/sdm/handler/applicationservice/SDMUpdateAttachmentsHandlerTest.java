@@ -384,7 +384,8 @@ public class SDMUpdateAttachmentsHandlerTest {
               any(CmisDocument.class),
               any(Map.class),
               any(Map.class),
-              anyBoolean());
+              anyBoolean(),
+              any());
 
       // Mock AttachmentsHandlerUtils.fetchAttachments
       attachmentsMockStatic
@@ -631,13 +632,7 @@ public class SDMUpdateAttachmentsHandlerTest {
     document.setFileName("file1.txt");
 
     // Verify that updateAttachments is never called
-    verify(sdmService, never())
-        .updateAttachments(
-            mockCredentials,
-            document,
-            secondaryProperties,
-            secondaryPropertiesWithInvalidDefinitions,
-            false);
+    verify(sdmService, never()).updateAttachments(any(), any(), any(), any(), anyBoolean(), any());
   }
 
   @Test
@@ -675,12 +670,7 @@ public class SDMUpdateAttachmentsHandlerTest {
 
       // Assert
       verify(sdmService, never())
-          .updateAttachments(
-              eq(mockCredentials),
-              eq(document),
-              eq(secondaryProperties),
-              eq(secondaryPropertiesWithInvalidDefinitions),
-              eq(false));
+          .updateAttachments(any(), any(), any(), any(), anyBoolean(), any());
     }
   }
 

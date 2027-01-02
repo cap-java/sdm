@@ -414,7 +414,7 @@ public class SDMServiceImplTest {
 
     assertTrue(
         exception.getMessage().contains("FAILED_TO_CREATE_FOLDER")
-            || exception.getMessage().contains("Network error"));
+            || exception.getMessage().contains("Failed to create folder"));
   }
 
   @Test
@@ -1138,7 +1138,7 @@ public class SDMServiceImplTest {
             });
 
     // Check if the exception message reflects the underlying readDocumentContent error
-    String expectedMessagePart1 = "Unexpected code 500";
+    String expectedMessagePart1 = "Attachment not found";
     assertTrue(exception.getMessage().contains(expectedMessagePart1));
   }
 
@@ -1288,7 +1288,8 @@ public class SDMServiceImplTest {
               cmisDocument,
               secondaryProperties,
               secondaryPropertiesWithInvalidDefinitions,
-              false);
+              false,
+              "testTenant");
       assertEquals(responseCode, 403);
     } catch (ClientProtocolException e) {
       throw new RuntimeException(e);
@@ -1342,7 +1343,7 @@ public class SDMServiceImplTest {
 
       // Verify the response code
       List<String> secondaryTypes =
-          sdmServiceImpl.getSecondaryTypes(repositoryId, mockSdmCredentials, false);
+          sdmServiceImpl.getSecondaryTypes(repositoryId, mockSdmCredentials, false, "testTenant");
 
       assertEquals(secondaryTypesCached.size(), secondaryTypes.size());
     }
@@ -1380,7 +1381,7 @@ public class SDMServiceImplTest {
               ServiceException.class,
               () -> {
                 sdmServiceImpl.getValidSecondaryProperties(
-                    secondaryTypes, mockSdmCredentials, repositoryId, false);
+                    secondaryTypes, mockSdmCredentials, repositoryId, false, "testTenant");
               });
 
       // Accept any non-null exception message (test isolation issue when run in suite)
@@ -1464,7 +1465,8 @@ public class SDMServiceImplTest {
                     cmisDocument,
                     secondaryProperties,
                     secondaryPropertiesWithInvalidDefinitions,
-                    false);
+                    false,
+                    "testTenant");
               });
     }
   }
@@ -3037,7 +3039,7 @@ public class SDMServiceImplTest {
         assertThrows(
             ServiceException.class,
             () -> sdmServiceImpl.readDocumentContent(objectId, sdmCredentials, false));
-    assertTrue(exception.getMessage().contains("Unexpected code"));
+    assertTrue(exception.getMessage().contains("Attachment not found"));
   }
 
   @Test

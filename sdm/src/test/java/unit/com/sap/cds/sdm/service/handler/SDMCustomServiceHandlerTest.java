@@ -339,9 +339,9 @@ public class SDMCustomServiceHandlerTest {
     when(context.getObjectIds()).thenReturn(List.of(OBJECT_ID));
 
     // Mock secondary types and valid secondary properties from SDM
-    when(sdmService.getSecondaryTypes(any(), any(), anyBoolean()))
+    when(sdmService.getSecondaryTypes(any(), any(), anyBoolean(), any()))
         .thenReturn(List.of("secondaryType1"));
-    when(sdmService.getValidSecondaryProperties(any(), any(), any(), anyBoolean()))
+    when(sdmService.getValidSecondaryProperties(any(), any(), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1", "validProp2"));
 
     // Mock getObject: SDM response contains "invalidCustomProp" which is NOT in valid list
@@ -381,9 +381,9 @@ public class SDMCustomServiceHandlerTest {
     when(context.getObjectIds()).thenReturn(List.of(validObjectId, invalidObjectId));
 
     // Mock secondary types and valid secondary properties
-    when(sdmService.getSecondaryTypes(any(), any(), anyBoolean()))
+    when(sdmService.getSecondaryTypes(any(), any(), anyBoolean(), any()))
         .thenReturn(List.of("secondaryType1"));
-    when(sdmService.getValidSecondaryProperties(any(), any(), any(), anyBoolean()))
+    when(sdmService.getValidSecondaryProperties(any(), any(), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1", "validProp2"));
 
     // Mock getObject for valid attachment (does NOT have "invalidCustomProp" in response)
@@ -487,6 +487,11 @@ public class SDMCustomServiceHandlerTest {
     com.sap.cds.services.messages.Messages messages =
         mock(com.sap.cds.services.messages.Messages.class);
     when(context.getMessages()).thenReturn(messages);
+
+    // Mock UserInfo with tenant
+    UserInfo userInfo = mock(UserInfo.class);
+    when(userInfo.getTenant()).thenReturn("testTenant");
+    when(context.getUserInfo()).thenReturn(userInfo);
 
     return context;
   }
@@ -617,7 +622,7 @@ public class SDMCustomServiceHandlerTest {
 
     // Mock SDM to return list with "validProp1" included
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     // Mock target folder exists
@@ -767,10 +772,10 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {new HashMap<String, String>(), mockTargetEntity});
 
     // Mock SDM service methods used in fetchSDMValidationData
-    when(sdmService.getSecondaryTypes(any(), any(SDMCredentials.class), anyBoolean()))
+    when(sdmService.getSecondaryTypes(any(), any(SDMCredentials.class), anyBoolean(), any()))
         .thenReturn(new java.util.ArrayList<>());
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(new java.util.ArrayList<>());
 
     // Mock database query methods
@@ -858,6 +863,10 @@ public class SDMCustomServiceHandlerTest {
     when(mockAssociationElement.getType()).thenReturn(mockAssociationType);
     when(mockAssociationType.refs()).thenReturn(Stream.of(mockCqnElementRef));
     when(mockCqnElementRef.path()).thenReturn("ID");
+
+    UserInfo userInfo = mock(UserInfo.class);
+    when(userInfo.getTenant()).thenReturn("testTenant");
+    when(context.getUserInfo()).thenReturn(userInfo);
 
     return context;
   }
@@ -1314,7 +1323,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -1356,7 +1365,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -1710,7 +1719,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("nullProp"));
 
     when(sdmService.getObject(any(), any(), anyBoolean()))
@@ -1749,7 +1758,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("description"));
 
     when(sdmService.getObject(any(), any(), anyBoolean()))
@@ -1788,7 +1797,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("pageCount"));
 
     when(sdmService.getObject(any(), any(), anyBoolean()))
@@ -1829,7 +1838,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("unknownProp"));
 
     when(sdmService.getObject(any(), any(), anyBoolean()))
@@ -1859,7 +1868,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -1901,7 +1910,7 @@ public class SDMCustomServiceHandlerTest {
         .thenReturn(new Object[] {validProps, mockTargetEntity});
 
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -1947,7 +1956,7 @@ public class SDMCustomServiceHandlerTest {
 
     // Valid secondary properties list does NOT include any invalid props
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -1989,7 +1998,7 @@ public class SDMCustomServiceHandlerTest {
 
     // Valid list does NOT include invalidProp
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -2030,7 +2039,7 @@ public class SDMCustomServiceHandlerTest {
 
     // Valid list does NOT include invalidProp
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -2071,7 +2080,7 @@ public class SDMCustomServiceHandlerTest {
 
     // Valid list does NOT include customProp
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);
@@ -2112,7 +2121,7 @@ public class SDMCustomServiceHandlerTest {
 
     // Valid list does NOT include invalidProp
     when(sdmService.getValidSecondaryProperties(
-            any(), any(SDMCredentials.class), any(), anyBoolean()))
+            any(), any(SDMCredentials.class), any(), anyBoolean(), any()))
         .thenReturn(List.of("validProp1"));
 
     when(sdmService.getFolderIdByPath(any(), any(), any(), anyBoolean())).thenReturn(FOLDER_ID);

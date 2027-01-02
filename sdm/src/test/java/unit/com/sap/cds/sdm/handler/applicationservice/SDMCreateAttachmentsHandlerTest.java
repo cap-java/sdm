@@ -248,7 +248,8 @@ public class SDMCreateAttachmentsHandlerTest {
       handler.updateName(context, data, attachmentCompositionDetails);
 
       // Assert that no updateAttachments calls were made, as there are no attachments
-      verify(sdmService, never()).updateAttachments(any(), any(), any(), any(), anyBoolean());
+      verify(sdmService, never())
+          .updateAttachments(any(), any(), any(), any(), anyBoolean(), any());
 
       // Assert that no error or warning messages were logged
       verify(messages, never()).error(anyString());

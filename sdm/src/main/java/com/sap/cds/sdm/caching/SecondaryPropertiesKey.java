@@ -9,4 +9,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SecondaryPropertiesKey {
   private String repositoryId;
+  private String tenantId;
 }
